@@ -1,92 +1,228 @@
-import { useEffect, useRef } from 'react';
+import { useMemo } from 'react';
+import { Link } from 'react-router';
+import { LuBell, LuHeart, LuSettings } from 'react-icons/lu';
 import { useWishlist } from '@/providers/WishlistContext';
 import { useAuth } from '@/providers/AuthContext';
 import { useAuthModal } from '@/providers/AuthModalContext';
-import ItemCard from '@/components/itemCard';
+import { useActiveSales } from '@/hooks/useActiveSales';
+import { useNow } from '@/hooks/useNow';
 import type { WishlistWithItemRecord } from '@/lib/types';
-import PageTitle from '@/components/PageTitle';
+import { track } from '@/lib/umami';
+import { cn } from '@/lib/utils';
+import { PAGES } from '@/content/pages';
+import Seo from '@/components/Seo';
+import PageHeader from '@/components/PageHeader';
+import ItemCard, { ItemGrid, ItemGridSkeleton } from '@/components/itemCard';
+import AdSlot from '@/components/AdSlot';
+import { SupportCard } from '@/components/Support';
+import { EmptyState, LiveDot, SectionHeader } from '@/components/Section';
+import { Button } from '@/components/ui/button';
+
+const page = PAGES.wishlist;
+const WISHLIST_LIMIT = 50;
 
 export default function Wishlist() {
+    const now = useNow();
     const { wishlistItems, loading, toggleWishlist } = useWishlist();
     const { session, loading: authLoading } = useAuth();
-    const authed = !!session;
+    const { findSale, loading: salesLoading } = useActiveSales();
 
-    const { openModal } = useAuthModal();
-    const AutoOpenedRef = useRef(false);
-
-    useEffect(() => {
-        if (!authLoading && !authed && !AutoOpenedRef.current) {
-            openModal();
-            AutoOpenedRef.current = true;
-        }
-    }, [authed, openModal, authLoading]);
-
-    let content;
-
-    if (loading || authLoading) {
-        content = <p>Loading...</p>;
-    } else if (!authed) {
-        content = (
-            <p>
-                Please log in to view your wishlist or create an account to make
-                one.
-            </p>
+    const { onSale, waiting } = useMemo(() => {
+        const sorted = [...wishlistItems].sort((a, b) =>
+            a.CatalogItem.Name.localeCompare(b.CatalogItem.Name),
         );
-    } else if (wishlistItems.length === 0) {
-        content = <p>No items found.</p>;
-    } else {
+        return {
+            onSale: sorted.filter((entry) => findSale(entry.CatalogItem)),
+            waiting: sorted.filter((entry) => !findSale(entry.CatalogItem)),
+        };
+    }, [wishlistItems, findSale]);
+
+    const used = wishlistItems.length;
+
+    let content: React.ReactNode;
+    if (authLoading || (session && (loading || salesLoading) && used === 0)) {
+        content = <ItemGridSkeleton count={10} />;
+    } else if (!session) {
+        content = <SignedOutState />;
+    } else if (used === 0) {
         content = (
-            <div className="flex w-full flex-col items-center gap-4">
-                <div className="grid w-fit grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {wishlistItems.map((item: WishlistWithItemRecord) => (
-                        <ItemCard
-                            key={item.ItemID}
-                            name={item.CatalogItem.Name}
-                            imageUrl={item.CatalogItem.ImageURL}
-                            skinline={item.CatalogItem.Skinline?.Name}
-                            wishlisted={true}
-                            onToggleWishlist={() =>
-                                toggleWishlist(
-                                    item.ItemID,
-                                    item.CatalogItem.Name,
-                                )
-                            }
-                        />
-                    ))}
+            <EmptyState
+                icon={<LuHeart className="size-6" />}
+                title="Your wishlist is empty"
+            >
+                <p>
+                    Tap the heart on any skin to add it. We will email you when
+                    it shows up in a skin sale or the Mythic Shop.
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                    <Button asChild>
+                        <Link to="/catalog">Browse all skins</Link>
+                    </Button>
+                    <Button asChild variant="outline">
+                        <Link to="/mythic">Today’s Mythic Shop</Link>
+                    </Button>
+                    <Button asChild variant="outline">
+                        <Link to="/sales">This week’s skin sale</Link>
+                    </Button>
                 </div>
+            </EmptyState>
+        );
+    } else {
+        const renderCards = (
+            entries: WishlistWithItemRecord[],
+            showSale: boolean,
+        ) => (
+            <ItemGrid>
+                {entries.map((entry) => (
+                    <ItemCard
+                        key={entry.ItemID}
+                        name={entry.CatalogItem.Name}
+                        itemType={entry.CatalogItem.ItemType}
+                        imageUrl={entry.CatalogItem.ImageURL}
+                        skinline={entry.CatalogItem.Skinline?.Name}
+                        now={now}
+                        sale={
+                            showSale ? findSale(entry.CatalogItem) : undefined
+                        }
+                        wishlisted
+                        onToggleWishlist={() =>
+                            toggleWishlist(entry.ItemID, entry.CatalogItem.Name)
+                        }
+                    />
+                ))}
+            </ItemGrid>
+        );
+
+        content = (
+            <div className="flex flex-col gap-14">
+                {onSale.length > 0 && (
+                    <section className="flex flex-col gap-5">
+                        <SectionHeader
+                            title={
+                                <span className="flex items-center gap-2.5">
+                                    <LiveDot /> On sale right now
+                                </span>
+                            }
+                            count={onSale.length}
+                            subtitle="These wishlisted items are in the current skin sale or the Mythic Shop. Grab them before the rotation ends."
+                        />
+                        {renderCards(onSale, true)}
+                    </section>
+                )}
+                {onSale.length > 0 && <AdSlot placement="content" />}
+                <section className="flex flex-col gap-5">
+                    <SectionHeader
+                        title="Waiting for a sale"
+                        count={waiting.length}
+                        subtitle="We check every rotation and email you as soon as one of these appears."
+                    />
+                    {waiting.length > 0 ? (
+                        renderCards(waiting, false)
+                    ) : (
+                        <p className="text-muted-foreground text-sm">
+                            Everything on your wishlist is on sale right now.
+                        </p>
+                    )}
+                </section>
             </div>
         );
     }
 
     return (
-        <>
-            <div className="mt-6 flex w-full flex-col items-center gap-6 pt-0 sm:max-w-lg lg:max-w-5xl">
-                <div className="flex w-full flex-col items-center">
-                    <PageTitle
-                        title="Wishlist"
-                        description="Track the League of Legends skins and cosmetics you want
-                    most. We will send you an email when a wishlisted item
-                    appears in a supported skin sale or the Mythic Shop. Some
-                    limited or exclusive items may never return."
-                    />
-
-                    <div className="border-border bg-card mt-5 flex items-center gap-3 rounded-2xl border px-4 py-3">
-                        <div className="min-w-0">
-                            <p className="text-sm font-semibold">
-                                Wishlist usage
-                            </p>
-                            <p className="text-muted-foreground text-xs">
-                                {wishlistItems.length} of 50 items tracked
-                            </p>
-                        </div>
-
-                        <span className="bg-primary/15 text-primary ml-auto rounded-full px-3 py-1 text-sm font-bold">
-                            {wishlistItems.length}/50
-                        </span>
-                    </div>
-                </div>
-                {content}
+        <div className="flex flex-col">
+            <Seo page={page} />
+            <PageHeader
+                page={page}
+                aside={session && <UsageMeter used={used} />}
+            />
+            <div className="pt-8">{content}</div>
+            <div className="mt-16 flex flex-col gap-16">
+                {session && (
+                    <p className="text-muted-foreground flex items-center gap-2 text-sm">
+                        <LuSettings className="size-4" aria-hidden />
+                        Alerts go to {session.user.email}. You can manage your
+                        account on the{' '}
+                        <Link
+                            to="/settings"
+                            className="text-highlight font-semibold hover:underline"
+                        >
+                            settings page
+                        </Link>
+                        .
+                    </p>
+                )}
+                <SupportCard location="wishlist" />
             </div>
-        </>
+        </div>
+    );
+}
+
+function UsageMeter({ used }: { used: number }) {
+    const percent = Math.min(100, Math.round((used / WISHLIST_LIMIT) * 100));
+    return (
+        <div className="border-border bg-card w-full rounded-xl border px-5 py-4 lg:w-72">
+            <div className="flex items-baseline justify-between">
+                <p className="text-sm font-semibold">Wishlist slots</p>
+                <p className="text-sm tabular-nums">
+                    <span className="text-xl font-bold">{used}</span>
+                    <span className="text-muted-foreground">
+                        {' '}
+                        of {WISHLIST_LIMIT}
+                    </span>
+                </p>
+            </div>
+            <div
+                className="bg-muted mt-3 h-2 overflow-hidden rounded-full"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={WISHLIST_LIMIT}
+                aria-valuenow={used}
+                aria-label="Wishlist slots used"
+            >
+                <div
+                    className={cn(
+                        'h-full rounded-full transition-all',
+                        percent >= 90 ? 'bg-destructive' : 'bg-primary',
+                    )}
+                    style={{ width: `${percent}%` }}
+                />
+            </div>
+        </div>
+    );
+}
+
+function SignedOutState() {
+    const { openModal } = useAuthModal();
+    return (
+        <EmptyState
+            icon={<LuBell className="size-6" />}
+            title="Sign in to see your wishlist"
+        >
+            <p>
+                A free account lets you wishlist up to 50 skins, chromas,
+                emotes, and icons. We email you when any of them shows up in a
+                skin sale or the Mythic Shop.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+                <Button
+                    className="cursor-pointer"
+                    onClick={() => {
+                        track('cta_signup_click', {
+                            location: 'wishlist-page',
+                        });
+                        openModal('sign-up');
+                    }}
+                >
+                    Create a free account
+                </Button>
+                <Button
+                    variant="outline"
+                    className="cursor-pointer"
+                    onClick={() => openModal('sign-in')}
+                >
+                    Sign in
+                </Button>
+            </div>
+        </EmptyState>
     );
 }

@@ -1,127 +1,131 @@
-import { useEffect } from 'react';
-import { NavLink } from 'react-router';
+import { Link } from 'react-router';
+import { PAGES } from '@/content/pages';
+import { CONTACT_EMAIL, DISCORD_URL } from '@/lib/site';
+import Seo from '@/components/Seo';
+import PageHeader from '@/components/PageHeader';
+import Prose from '@/components/Prose';
+import { SupportCard } from '@/components/Support';
+
+const page = PAGES.about;
 
 export default function About() {
-    useEffect(() => {
-        scrollTo(0, 0);
-    }, []);
-
     return (
-        <div className="mx-auto max-w-3xl space-y-10 px-6">
-            <section className="space-y-4">
-                <h1 className="text-3xl font-bold tracking-tight">
-                    About Rotations.lol
-                </h1>
+        <div className="flex flex-col">
+            <Seo
+                page={page}
+                jsonLd={[
+                    {
+                        '@type': 'AboutPage',
+                        name: page.title,
+                        description: page.description,
+                        url: 'https://rotations.lol/about',
+                    },
+                ]}
+            />
+            <PageHeader page={page} />
 
-                <p className="text-muted-foreground leading-relaxed">
-                    Rotations.lol is an independent project built to track
-                    League of Legends shop rotations and provide email
-                    notifications when specific items become available.
-                </p>
+            <div className="flex flex-col gap-16 pt-10">
+                <Prose>
+                    <h2>What Rotations.lol does</h2>
+                    <p>
+                        League of Legends rotates its store constantly. The
+                        Mythic Shop resets every day and every week, a new skin
+                        sale starts every week, Sanctum banners come and go, and
+                        Your Shop returns a few times a year. Rotations.lol
+                        keeps track of all of it so you can check the shop in a
+                        few seconds from any device.
+                    </p>
+                    <ul>
+                        <li>
+                            The <Link to="/mythic">Mythic Shop tracker</Link>{' '}
+                            shows today’s daily, weekly, and biweekly offers
+                            with live countdowns.
+                        </li>
+                        <li>
+                            The <Link to="/sales">skin sale page</Link> lists
+                            every discounted skin, chroma, and bundle in this
+                            week’s sale.
+                        </li>
+                        <li>
+                            The{' '}
+                            <Link to="/mythic/history">
+                                Mythic Shop history
+                            </Link>{' '}
+                            records every past rotation so you can see when a
+                            skin was last available.
+                        </li>
+                        <li>
+                            The{' '}
+                            <Link to="/sanctum-calculator">
+                                Sanctum calculator
+                            </Link>{' '}
+                            and <Link to="/your-shop">Your Shop tracker</Link>{' '}
+                            cover the rest of the store.
+                        </li>
+                        <li>
+                            The <Link to="/catalog">catalog</Link> lists more
+                            than 16,000 cosmetics that you can wishlist for free
+                            email alerts.
+                        </li>
+                    </ul>
 
-                <p className="text-muted-foreground leading-relaxed">
-                    The goal is simple: make it easy to keep track of rotating
-                    shop content without needing to manually check the client
-                    every time the store updates.
-                </p>
-            </section>
+                    <h2>Where the data comes from</h2>
+                    <p>
+                        Item names and images come from CommunityDragon, the
+                        community maintained archive of League of Legends game
+                        data. Live shop data is read from the League client
+                        after each reset and saved automatically, so the site
+                        reflects what players actually see in the store. Riot
+                        Games controls every rotation, and Rotations.lol only
+                        reports what is publicly available.
+                    </p>
 
-            <section className="space-y-3">
-                <h2 className="text-xl font-semibold">
-                    What does Rotations.lol do?
-                </h2>
+                    <h2>Your privacy</h2>
+                    <p>
+                        You never need a Riot account to use Rotations.lol, and
+                        the site never touches your game account. The only
+                        personal information stored is the email address you use
+                        for wishlist alerts. The{' '}
+                        <Link to="/privacy">privacy policy</Link> explains the
+                        details, including analytics and advertising, and the{' '}
+                        <Link to="/terms">terms of use</Link> cover acceptable
+                        use of the site.
+                    </p>
 
-                <p className="text-muted-foreground leading-relaxed">
-                    The site maintains a structured catalog of supported items
-                    and monitors eligible shop rotations. Users can wishlist
-                    items, and when those items appear in a tracked rotation,
-                    email notifications are sent automatically.
-                </p>
+                    <h2>Who makes it</h2>
+                    <p>
+                        Rotations.lol is an independent project that is built
+                        and maintained by a single developer. It is free to use,
+                        and ads and community support keep the servers and email
+                        alerts running.
+                    </p>
+                    <p>
+                        Feedback and bug reports are always welcome. You can
+                        email{' '}
+                        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>{' '}
+                        or join the{' '}
+                        <a
+                            href={DISCORD_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            Rotations.lol Discord server
+                        </a>
+                        .
+                    </p>
 
-                <p className="text-muted-foreground leading-relaxed">
-                    Not every catalog item can appear in rotations, and
-                    availability is entirely controlled by Riot. Rotations.lol
-                    does not influence shop content — it simply tracks and
-                    surfaces publicly available rotation data.
-                </p>
-            </section>
+                    <h2>Affiliation</h2>
+                    <p>
+                        Rotations.lol is not endorsed by Riot Games and does not
+                        reflect the views or opinions of Riot Games or anyone
+                        officially involved in producing or managing Riot Games
+                        properties. Riot Games and all associated properties are
+                        trademarks or registered trademarks of Riot Games, Inc.
+                    </p>
+                </Prose>
 
-            <section className="space-y-3">
-                <h2 className="text-xl font-semibold">Privacy</h2>
-
-                <p className="text-muted-foreground leading-relaxed">
-                    Rotations.lol does not require a Riot account and does not
-                    access player data. Only minimal information necessary to
-                    power wishlist notifications (such as email addresses) is
-                    stored.
-                </p>
-                <p className="text-muted-foreground leading-relaxed">
-                    For more details, see the{' '}
-                    <NavLink
-                        to="/privacy"
-                        className="text-muted-foreground hover:text-foreground underline underline-offset-4 transition-colors"
-                    >
-                        Privacy Policy
-                    </NavLink>
-                </p>
-            </section>
-            <section className="space-y-3">
-                <h2 className="text-xl font-semibold">Terms</h2>
-
-                <p className="text-muted-foreground leading-relaxed">
-                    Use of Rotations.lol is subject to our{' '}
-                    <NavLink
-                        to="/terms"
-                        className="text-muted-foreground hover:text-foreground underline underline-offset-4 transition-colors"
-                    >
-                        Terms of Use
-                    </NavLink>
-                    , which outline acceptable use of the site and its features.
-                </p>
-            </section>
-
-            <section className="space-y-3">
-                <h2 className="text-xl font-semibold">Project & Contact</h2>
-
-                <p className="text-muted-foreground leading-relaxed">
-                    This project is developed and maintained independently. It's
-                    both a practical tool for players and an ongoing systems
-                    project that I continue to improve over time.
-                </p>
-
-                <p className="text-muted-foreground leading-relaxed">
-                    If you have feedback, ideas, or run into issues, feel free
-                    to reach out at{' '}
-                    <a
-                        href="mailto:contact@rotations.lol"
-                        className="hover:text-foreground underline underline-offset-4"
-                    >
-                        contact@rotations.lol
-                    </a>{' '}
-                    or join the{' '}
-                    <a
-                        href="https://discord.com/invite/Fpzg57GMDR"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:text-foreground underline underline-offset-4"
-                    >
-                        Discord server
-                    </a>
-                    .
-                </p>
-            </section>
-
-            <section className="space-y-3">
-                <h2 className="text-xl font-semibold">Affiliation</h2>
-
-                <p className="text-muted-foreground leading-relaxed">
-                    Rotations.lol isn't endorsed by Riot Games and doesn't
-                    reflect the views or opinions of Riot Games or anyone
-                    officially involved in producing or managing Riot Games
-                    properties. Riot Games, and all associated properties are
-                    trademarks or registered trademarks of Riot Games, Inc.
-                </p>
-            </section>
+                <SupportCard location="about" />
+            </div>
         </div>
     );
 }

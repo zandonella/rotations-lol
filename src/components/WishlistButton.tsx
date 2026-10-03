@@ -1,9 +1,4 @@
-import {
-    IoAdd,
-    IoCloseOutline,
-    IoHelp,
-    IoLockClosedOutline,
-} from 'react-icons/io5';
+import { LuHeart, LuInfo } from 'react-icons/lu';
 import { useAuth } from '@/providers/AuthContext';
 import { cn } from '@/lib/utils';
 import {
@@ -15,6 +10,7 @@ import {
 type WishlistButtonProps = {
     wishlisted: boolean;
     itemType?: number;
+    itemName?: string;
     onToggleWishlist: () => void;
     className?: string;
 };
@@ -22,57 +18,69 @@ type WishlistButtonProps = {
 export default function WishlistButton({
     wishlisted,
     itemType,
+    itemName,
     onToggleWishlist,
     className,
 }: WishlistButtonProps) {
     const { session } = useAuth();
     const authed = !!session;
     const eligible = !!itemType && itemType <= 6;
+    const base =
+        'flex size-9 cursor-pointer items-center justify-center rounded-full shadow-md backdrop-blur-md transition duration-200 outline-none focus-visible:ring-[3px] focus-visible:ring-white/70 active:scale-90';
 
-    function getIcon() {
-        if (!authed) return <IoLockClosedOutline size={24} />;
-        if (wishlisted) return <IoCloseOutline size={32} />;
-        if (!eligible) {
-            return (
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <span>
-                            <IoHelp size={32} />
-                        </span>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                        <p className="max-w-xs text-center text-sm">
-                            This item isn't eligible for wishlisting, but is
-                            included to reflect the current shop rotation
-                        </p>
-                    </TooltipContent>
-                </Tooltip>
-            );
-        }
-        return <IoAdd size={32} />;
+    if (authed && !eligible && !wishlisted) {
+        return (
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <button
+                        type="button"
+                        aria-label="This item cannot be wishlisted"
+                        className={cn(
+                            base,
+                            'cursor-help bg-black/45 text-white/80',
+                            className,
+                        )}
+                    >
+                        <LuInfo className="size-[18px]" aria-hidden />
+                    </button>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p className="max-w-xs text-center text-sm">
+                        This item never appears in tracked rotations, so it
+                        cannot be wishlisted. It is listed to show the full
+                        shop.
+                    </p>
+                </TooltipContent>
+            </Tooltip>
+        );
     }
 
-    const actionLabel = !authed
-        ? 'Sign in to add to wishlist'
+    const subject = itemName ? ` ${itemName}` : '';
+    const label = !authed
+        ? `Sign in to wishlist${subject}`
         : wishlisted
-          ? 'Remove from wishlist'
-          : eligible
-            ? 'Add to wishlist'
-            : 'Wishlist unavailable';
+          ? `Remove${subject} from wishlist`
+          : `Add${subject} to wishlist`;
 
     return (
         <button
             type="button"
-            aria-label={actionLabel}
-            title={actionLabel}
+            aria-label={label}
+            aria-pressed={authed ? wishlisted : undefined}
+            title={label}
+            onClick={onToggleWishlist}
             className={cn(
-                'bg-card hover:bg-primary text-primary hover:text-card absolute right-0 bottom-0 m-1.5 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full p-1 shadow-sm transition duration-300 hover:scale-110',
-                wishlisted ? 'hover:bg-destructive hover:text-primary' : '',
+                base,
+                wishlisted
+                    ? 'bg-primary text-primary-foreground hover:bg-primary/85'
+                    : 'hover:bg-primary hover:text-primary-foreground bg-black/45 text-white',
                 className,
             )}
-            onClick={onToggleWishlist}
         >
-            {getIcon()}
+            <LuHeart
+                className={cn('size-[18px]', wishlisted && 'fill-current')}
+                aria-hidden
+            />
         </button>
     );
 }

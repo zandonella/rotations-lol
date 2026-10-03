@@ -1,96 +1,81 @@
-import type { CatalogFilters } from '@/lib/types.ts';
-import { Input } from './ui/input';
-import { useState } from 'react';
+import { LuSearch, LuX } from 'react-icons/lu';
+import type { CatalogFilters } from '@/lib/types';
+import { ALL_ITEM_TYPES } from '@/lib/catalog';
 import ItemTypeFilter from './ItemTypeFilter';
 import ChampionFilter from './ChampionFilter';
 import SkinlineFilter from './SkinlineFilter';
-import { XIcon } from 'lucide-react';
 import { Button } from './ui/button';
-import { DEFAULT_FILTERS } from '@/routes/catalog';
 
 interface CatalogSearchProps {
     searchQuery: string;
     setSearchQuery: (query: string) => void;
     setFilters: (partial: Partial<CatalogFilters>) => void;
+    onReset: () => void;
     filters: CatalogFilters;
+    canReset: boolean;
 }
 
 export default function CatalogSearch({
     searchQuery,
     setSearchQuery,
     setFilters,
+    onReset,
     filters,
+    canReset,
 }: CatalogSearchProps) {
-    const [itemTypes, setItemTypes] = useState<number[]>(filters.itemTypeIDs);
-    const [selectedChampions, setSelectedChampions] = useState<number[]>(
-        filters.championIDs,
-    );
-    const [selectedSkinlines, setSelectedSkinlines] = useState<number[]>(
-        filters.skinlineIDs,
-    );
-
-    function updateItemTypes(types: number[]) {
-        setItemTypes(types);
-        setFilters({ itemTypeIDs: types });
-    }
-
-    function updateChampions(champIDs: number[]) {
-        setSelectedChampions(champIDs);
-        setFilters({ championIDs: champIDs });
-    }
-
-    function updateSkinlines(skinlineIDs: number[]) {
-        setSelectedSkinlines(skinlineIDs);
-        setFilters({ skinlineIDs: skinlineIDs });
-    }
-
     return (
-        <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="relative w-full">
-                <Input
-                    type="text"
-                    placeholder="Search catalog..."
-                    className="text-muted-foreground w-full text-sm font-normal"
+        <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))_auto]">
+            <label className="relative block sm:col-span-2 lg:col-span-1">
+                <span className="sr-only">Search the catalog</span>
+                <LuSearch
+                    className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+                    aria-hidden
+                />
+                <input
+                    type="search"
+                    placeholder="Search skins, chromas, emotes"
+                    className="border-input bg-card focus-visible:border-ring focus-visible:ring-ring/50 h-10 w-full rounded-lg border pr-9 pl-9 text-sm outline-none focus-visible:ring-[3px]"
                     value={searchQuery}
-                    onChange={(e) => {
-                        const query = e.target.value;
-                        setSearchQuery(query);
-                    }}
+                    onChange={(event) => setSearchQuery(event.target.value)}
                 />
                 {searchQuery && (
-                    <XIcon
-                        className="text-muted-foreground hover:text-foreground absolute top-2 right-2 cursor-pointer"
-                        size={20}
-                        onClick={() => {
-                            setSearchQuery('');
-                        }}
-                    />
+                    <button
+                        type="button"
+                        aria-label="Clear search"
+                        onClick={() => setSearchQuery('')}
+                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md"
+                    >
+                        <LuX className="size-4" aria-hidden />
+                    </button>
                 )}
-            </div>
+            </label>
             <ItemTypeFilter
-                itemTypes={itemTypes}
-                setItemTypes={updateItemTypes}
+                itemTypes={filters.itemTypeIDs}
+                setItemTypes={(types) =>
+                    setFilters({
+                        itemTypeIDs: types.length > 0 ? types : ALL_ITEM_TYPES,
+                    })
+                }
             />
             <ChampionFilter
-                selectedChampions={selectedChampions}
-                setSelectedChampions={updateChampions}
+                selectedChampions={filters.championIDs}
+                setSelectedChampions={(championIDs) =>
+                    setFilters({ championIDs })
+                }
             />
             <SkinlineFilter
-                selectedSkinlines={selectedSkinlines}
-                setSelectedSkinlines={updateSkinlines}
+                selectedSkinlines={filters.skinlineIDs}
+                setSelectedSkinlines={(skinlineIDs) =>
+                    setFilters({ skinlineIDs })
+                }
             />
             <Button
-                onClick={() => {
-                    setSearchQuery('');
-                    setFilters(DEFAULT_FILTERS);
-                    setItemTypes(DEFAULT_FILTERS.itemTypeIDs);
-                    setSelectedChampions(DEFAULT_FILTERS.championIDs);
-                    setSelectedSkinlines(DEFAULT_FILTERS.skinlineIDs);
-                }}
-                className="text-muted-foreground hover:text-foreground cursor-pointer sm:col-span-2 lg:col-span-1"
+                onClick={onReset}
+                disabled={!canReset}
+                className="h-10 cursor-pointer sm:col-span-2 lg:col-span-1"
                 variant="outline"
             >
-                Reset to Defaults
+                Reset filters
             </Button>
         </div>
     );

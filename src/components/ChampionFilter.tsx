@@ -44,7 +44,7 @@ export default function ChampionFilter({
                 setSelectedChampions(values.map(Number))
             }
         >
-            <MultiSelectTrigger className="w-full flex-1 shrink">
+            <MultiSelectTrigger className="min-h-10 w-full flex-1 shrink rounded-lg">
                 <MultiSelectValue
                     placeholder="Select champions..."
                     overflowBehavior="cutoff"

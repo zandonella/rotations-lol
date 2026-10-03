@@ -3,14 +3,13 @@
 //
 //   node --experimental-strip-types scripts/generateSitemap.ts
 //
-// Add new routes in scripts/routeMeta.ts when adding pages. Content
-// collections (e.g. a future blog) can push additional entries into the
-// list at the bottom.
+// Add new pages in src/content/pages.ts. Content collections (for example
+// a future blog) can push additional entries into the list below.
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { BASE_URL, ROUTES, type RouteMeta } from './routeMeta.ts';
+import { ROUTES, pageUrl, type RouteMeta } from './routeMeta.ts';
 
-type SitemapEntry = Pick<RouteMeta, 'path' | 'priority'> & {
+type SitemapEntry = Pick<RouteMeta, 'path' | 'priority' | 'changefreq'> & {
     lastmod?: string; // ISO date; defaults to today
 };
 
@@ -18,11 +17,17 @@ const entries: SitemapEntry[] = [...ROUTES];
 
 const today = new Date().toISOString().slice(0, 10);
 
-function renderEntry({ path, priority, lastmod }: SitemapEntry): string {
+function renderEntry({
+    path,
+    priority,
+    changefreq,
+    lastmod,
+}: SitemapEntry): string {
     return [
         '  <url>',
-        `    <loc>${BASE_URL}${path}</loc>`,
+        `    <loc>${pageUrl({ path })}</loc>`,
         `    <lastmod>${lastmod ?? today}T00:00:00+00:00</lastmod>`,
+        ...(changefreq ? [`    <changefreq>${changefreq}</changefreq>`] : []),
         `    <priority>${priority}</priority>`,
         '  </url>',
     ].join('\n');

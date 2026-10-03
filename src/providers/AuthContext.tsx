@@ -22,6 +22,9 @@ interface AuthContextType {
         email: string,
     ) => Promise<{ success: boolean; error?: any }>;
     deleteAccount: () => Promise<{ success: boolean; error?: any; data?: any }>;
+    resendConfirmation: (
+        email: string,
+    ) => Promise<{ success: boolean; error?: any }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -117,6 +120,18 @@ export function AuthContextProvider({ children }: AuthContextProviderProps) {
         return { success: true, data };
     }
 
+    async function resendConfirmation(email: string) {
+        const { error } = await supabase.auth.resend({ type: 'signup', email });
+
+        if (error) {
+            track('resend_confirmation_failure');
+            return { success: false, error };
+        }
+
+        track('resend_confirmation_success');
+        return { success: true };
+    }
+
     async function DeleteAccount() {
         const { data, error } =
             await supabase.functions.invoke('delete-account');
@@ -142,6 +157,7 @@ export function AuthContextProvider({ children }: AuthContextProviderProps) {
                 updatePassword,
                 sendPasswordResetEmail,
                 deleteAccount: DeleteAccount,
+                resendConfirmation,
             }}
         >
             {children}

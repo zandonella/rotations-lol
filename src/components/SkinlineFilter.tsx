@@ -43,7 +43,7 @@ export default function SkinlineFilter({
                 setSelectedSkinlines(values.map(Number))
             }
         >
-            <MultiSelectTrigger className="w-full flex-1 shrink">
+            <MultiSelectTrigger className="min-h-10 w-full flex-1 shrink rounded-lg">
                 <MultiSelectValue
                     placeholder="Select skinlines..."
                     overflowBehavior="cutoff"

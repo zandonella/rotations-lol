@@ -53,7 +53,7 @@ export function WishlistProvider({ children }: WishlistProviderProps) {
 
         const { data, error: fetchError } = await supabase
             .from('WishlistItem')
-            .select('*, CatalogItem(*)')
+            .select('*, CatalogItem(*, Skinline(Name))')
             .eq('UserID', userID);
 
         if (fetchError) {
@@ -85,7 +85,11 @@ export function WishlistProvider({ children }: WishlistProviderProps) {
         canWishlist = true,
     ) {
         if (!authed) {
-            openModal();
+            track('cta_signup_click', { location: 'wishlist-button' });
+            openModal(
+                'sign-up',
+                `Create a free account to wishlist ${itemName} and get an email when it goes on sale.`,
+            );
             return;
         }
 
