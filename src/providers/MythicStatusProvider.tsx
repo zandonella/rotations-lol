@@ -12,7 +12,9 @@ export default function MythicStatusProvider({
         ? new URLSearchParams(window.location.search).get('mythicPreview')
         : null;
     const simulated =
-        preview === 'upcoming' || preview === 'review' ? preview : null;
+        preview === 'upcoming' || preview === 'review' || preview === 'live'
+            ? preview
+            : null;
     const [state, setState] = useState<MythicStatus>(
         simulated ?? scheduledMythicState(),
     );

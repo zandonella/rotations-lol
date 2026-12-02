@@ -4,10 +4,17 @@ import { Link } from 'react-router';
 import { useMythicStatus } from '@/lib/mythicStatus';
 
 export default function AnnouncementBanner() {
-    const { paused } = useMythicStatus();
-    const ANNOUNCEMENT_ID = `mythic-26-22-${paused ? 'review' : 'upcoming'}-v1`;
+    const { state, paused } = useMythicStatus();
+    const ANNOUNCEMENT_ID =
+        state === 'live'
+            ? 'mythic-26-22-featured-v1'
+            : `mythic-26-22-${paused ? 'review' : 'upcoming'}-v1`;
     const [dismissedIds, setDismissedIds] = useState(() => {
-        const ids = ['mythic-26-22-upcoming-v1', 'mythic-26-22-review-v1'];
+        const ids = [
+            'mythic-26-22-upcoming-v1',
+            'mythic-26-22-review-v1',
+            'mythic-26-22-featured-v1',
+        ];
         try {
             return new Set(
                 ids.filter((id) =>
@@ -38,15 +45,21 @@ export default function AnnouncementBanner() {
             <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2">
                 <p className="text-sm">
                     <span className="font-bold">
-                        {paused
-                            ? 'Mythic Shop tracking is temporarily paused.'
-                            : 'Mythic Shop changes are coming.'}
+                        {state === 'live'
+                            ? 'Mythic Shop tracking is back.'
+                            : paused
+                              ? 'Mythic Shop tracking is temporarily paused.'
+                              : 'Mythic Shop changes are coming.'}
                     </span>{' '}
-                    {paused
-                        ? 'We’re reviewing Riot’s personalized offers. Mythic listings and emails are on hold; regular sale alerts continue. '
-                        : 'Riot plans personalized Mythic offers during Patch 26.22. Mythic emails will pause after the November 3 evening refresh, and listings will pause at midnight Eastern on November 4 while we review the changes. '}
+                    {state === 'live'
+                        ? 'Riot now personalizes the daily, weekly, and biweekly rotations for each player, so we track the featured offers that everyone sees. '
+                        : paused
+                          ? 'We’re reviewing Riot’s personalized offers. Mythic listings and emails are on hold; regular sale alerts continue. '
+                          : 'Riot plans personalized Mythic offers during Patch 26.22. Mythic emails will pause after the November 3 evening refresh, and listings will pause at midnight Eastern on November 4 while we review the changes. '}
                     <Link to="/mythic" className="font-bold underline">
-                        View Mythic Shop status
+                        {state === 'live'
+                            ? 'See the featured Mythic Shop'
+                            : 'View Mythic Shop status'}
                     </Link>
                     . Join us on{' '}
                     <a

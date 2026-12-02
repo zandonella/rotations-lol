@@ -19,12 +19,12 @@ const mythicFAQs = [
     {
         title: 'What is the current Mythic Shop in LoL?',
         content:
-            'This page shows the current League of Legends Mythic Shop, including today’s Mythic skins, Prestige skins, and rotating content. It updates automatically so you can always see the latest Mythic Shop rotation.',
+            'This page shows the featured offers in the current League of Legends Mythic Shop, including Mythic skins, Prestige skins, and other featured cosmetics. Featured offers are the same for every player, and the page updates automatically when they change.',
     },
     {
-        title: 'How often does the Mythic Shop update?',
+        title: 'Why does Rotations.lol only show featured Mythic Shop offers?',
         content:
-            'The League of Legends Mythic Shop updates on multiple schedules. Sections include daily, weekly, biweekly, and featured offers. Riot can adjust rotation timings; the dates and countdowns shown here use the current offers’ end times.',
+            'Since Patch 26.22, Riot personalizes the daily, weekly, and biweekly Mythic Shop rotations for each player, so two players can see different offers on the same day. The featured offers are still the same for everyone, so those are the offers Rotations.lol tracks. You can see your own rotations in the Mythic Shop in the League client.',
     },
     {
         title: 'What items appear in the Mythic Shop?',
@@ -34,7 +34,7 @@ const mythicFAQs = [
     {
         title: 'Can I track Mythic Shop skins?',
         content:
-            'Yes. You can wishlist Mythic Shop skins and receive an email notification when they appear in the League of Legends Mythic Shop rotation.',
+            'Yes. You can wishlist Mythic Shop skins and receive an email notification when they appear as a featured offer in the League of Legends Mythic Shop.',
     },
     {
         title: 'Do Mythic Shop skins come back?',
@@ -54,7 +54,7 @@ const mythicFAQs = [
     {
         title: 'Where can I check the Mythic Shop today in LoL?',
         content:
-            'You can check the current Mythic Shop for League of Legends on this page. It shows today’s Mythic Shop rotation, including live Mythic skins, Prestige skins, and rotating offers.',
+            'You can check the featured offers in the League of Legends Mythic Shop on this page, including live Mythic skins and Prestige skins. Your personalized daily, weekly, and biweekly offers are shown in the League client.',
     },
 ];
 
@@ -102,24 +102,18 @@ export default function MythicShop() {
         };
     }, [canShowOffers]);
 
-    const { featured, biweekly, weekly, daily } = useMemo(() => {
-        const featured = mythicSales
-            .filter((sale) => sale.Section === 'FEATURED')
-            .sort(
-                (a, b) =>
-                    new Date(b.SaleEndAt).getTime() -
-                    new Date(a.SaleEndAt).getTime(),
-            );
-        const biweekly = mythicSales.filter(
-            (sale) => sale.Section === 'BIWEEKLY',
-        );
-
-        const weekly = mythicSales.filter((sale) => sale.Section === 'WEEKLY');
-
-        const daily = mythicSales.filter((sale) => sale.Section === 'DAILY');
-
-        return { featured, biweekly, weekly, daily };
-    }, [mythicSales]);
+    // Only featured offers are shared between players since Patch 26.22.
+    const featured = useMemo(
+        () =>
+            mythicSales
+                .filter((sale) => sale.Section === 'FEATURED')
+                .sort(
+                    (a, b) =>
+                        new Date(b.SaleEndAt).getTime() -
+                        new Date(a.SaleEndAt).getTime(),
+                ),
+        [mythicSales],
+    );
 
     function renderSection(title: string, sales: MythicSaleWithItemRecord[]) {
         if (sales.length === 0) return null;
@@ -201,9 +195,11 @@ export default function MythicShop() {
         content = (
             <>
                 {renderSection('Featured', featured)}
-                {renderSection('Biweekly', biweekly)}
-                {renderSection('Weekly', weekly)}
-                {renderSection('Daily', daily)}
+                {featured.length === 0 && (
+                    <p className="text-muted-foreground text-sm">
+                        There are no featured Mythic Shop offers right now.
+                    </p>
+                )}
             </>
         );
     }
@@ -216,7 +212,7 @@ export default function MythicShop() {
 
             <meta
                 name="description"
-                content="View the current League of Legends Mythic Shop rotation, including mythic skins, prestige skins, chromas, and other limited-time content."
+                content="View the featured offers in the current League of Legends Mythic Shop, including Mythic skins, Prestige skins, chromas, and other limited-time content."
             />
 
             <link rel="canonical" href="https://rotations.lol/mythic" />
@@ -250,13 +246,33 @@ export default function MythicShop() {
             <div className="flex flex-col items-center gap-6 py-4 pb-0">
                 <PageTitle
                     title="Current League of Legends Mythic Shop Rotation"
-                    description="View the current League of Legends Mythic Shop rotation,
-                    including featured mythic skins, prestige skins, chromas,
-                    and other limited-time mythic content. This page updates
-                    automatically so you can track the latest League of Legends
-                    mythic sales and wishlist items you want to watch."
+                    description="View the featured offers in the current League of Legends
+                    Mythic Shop, including Mythic skins, Prestige skins, chromas,
+                    and other limited-time content. Featured offers are the same
+                    for every player, and this page updates automatically so you
+                    can track them and wishlist the items you want to watch."
                 />
                 {content}
+                <section
+                    aria-labelledby="personalized-rotations"
+                    className="border-chart-5/30 bg-chart-5/5 w-full max-w-3xl rounded-xl border p-6"
+                >
+                    <h2
+                        id="personalized-rotations"
+                        className="text-xl font-bold tracking-tight"
+                    >
+                        Why daily and weekly rotations are not listed
+                    </h2>
+                    <p className="text-muted-foreground mt-3 text-sm leading-6">
+                        Since Patch 26.22, Riot personalizes the daily, weekly,
+                        and biweekly Mythic Shop rotations for each player, so
+                        no single list is accurate for everyone. Rotations.lol
+                        tracks the featured offers, which every player sees. If
+                        Riot makes the rotations shared again, we will track
+                        them again. You can check your own rotations in the
+                        Mythic Shop in the League client.
+                    </p>
+                </section>
             </div>
 
             <div className="mx-auto mt-6 w-full max-w-3xl rounded-lg">

@@ -302,7 +302,7 @@ export default function Home() {
                         loading={loading}
                         detail={
                             canShowOffers
-                                ? 'Current Mythic Shop offerings, including Prestige and daily rotating content.'
+                                ? 'Featured Mythic Shop offers, which are the same for every player.'
                                 : 'Mythic listings are unavailable while we verify shop status.'
                         }
                     />
@@ -375,7 +375,7 @@ export default function Home() {
                             {canShowOffers ? (
                                 <FeatureShowcase
                                     title="Current Mythic Shop"
-                                    subtitle="Mythic skins, Prestige skins, and rotating offers. End times vary by offer."
+                                    subtitle="Featured Mythic and Prestige skins, the same for every player. End times vary by offer."
                                     href="/mythic"
                                     tone="violet"
                                     loading={loading}
