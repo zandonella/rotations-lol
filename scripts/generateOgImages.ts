@@ -87,7 +87,13 @@ await context.route(/umami\.rotations\.lol/, (route) => route.abort());
 // below covers this too once a build containing the attribute is deployed,
 // but the localStorage flag also works against older deployments.
 await context.addInitScript(() => {
-    localStorage.setItem('announcement-dismissed-discord-improving-v1', 'true');
+    for (const id of [
+        'discord-improving-v1',
+        'mythic-26-22-upcoming-v1',
+        'mythic-26-22-review-v1',
+    ]) {
+        localStorage.setItem(`announcement-dismissed-${id}`, 'true');
+    }
 });
 
 if (args.out) mkdirSync(args.out, { recursive: true });

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { LuCalendarClock, LuDices, LuHistory } from 'react-icons/lu';
 import supabase from '../lib/supabase.ts';
+import { useMythicStatus } from '@/lib/mythicStatus';
+import MythicShopNotice from '@/components/MythicShopNotice';
 import type { MythicSaleWithItemRecord, sectionType } from '@/lib/types';
 import ItemCard, { ItemGrid, ItemGridSkeleton } from '@/components/itemCard';
 import {
@@ -92,6 +94,7 @@ function weekday(iso: string) {
 }
 
 export default function MythicShop() {
+    const { canShowOffers } = useMythicStatus();
     const { isWishlisted, toggleWishlist } = useWishlist();
     const now = useNow();
     const [mythicSales, setMythicSales] = useState<MythicSaleWithItemRecord[]>(
@@ -107,11 +110,15 @@ export default function MythicShop() {
     }
 
     useEffect(() => {
+        // Only fetch offers while the live-patch check permits tracking.
+        if (!canShowOffers) return;
+        let active = true;
         async function fetchMythicSales() {
             const { data, error } = await supabase
                 .from('MythicSale')
                 .select('*, CatalogItem(*)')
                 .eq('IsActive', true);
+            if (!active) return;
             if (error) {
                 setErrorMsg(
                     'The Mythic Shop could not be loaded right now. Please try again in a moment.',
@@ -124,7 +131,10 @@ export default function MythicShop() {
             setLoading(false);
         }
         fetchMythicSales();
-    }, [reloadKey]);
+        return () => {
+            active = false;
+        };
+    }, [reloadKey, canShowOffers]);
 
     const sections = useMemo(
         () =>
@@ -175,6 +185,17 @@ export default function MythicShop() {
     function toggle(sale: MythicSaleWithItemRecord) {
         const item = sale.CatalogItem;
         toggleWishlist(item.ItemID, item.Name, item.ItemType <= 6);
+    }
+
+    if (!canShowOffers) {
+        return (
+            <>
+                <Seo page={page} />
+                <div className="flex justify-center">
+                    <MythicShopNotice />
+                </div>
+            </>
+        );
     }
 
     let content: React.ReactNode;

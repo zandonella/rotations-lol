@@ -91,26 +91,28 @@ export function formatDate(iso: string, options?: { utc?: boolean }) {
     });
 }
 
-export function getPacificResetLabel() {
-    const date = new Date('2026-03-24T00:00:00.000Z'); // arbitrary date that is at midnight UTC
-    return date.toLocaleTimeString('en-US', {
-        timeZone: 'America/Los_Angeles',
-        hour: 'numeric',
-        minute: 'numeric',
-        hour12: true,
-        timeZoneName: 'short',
-    });
-}
+export function getNextOfferEndLabel(offers: { SaleEndAt: string }[]) {
+    const now = Date.now();
+    const endTimes = offers
+        .map((offer) => Date.parse(offer.SaleEndAt))
+        .filter((endTime) => Number.isFinite(endTime) && endTime > now);
 
-export function getSalesPacificResetLabel() {
-    const date = new Date('2026-04-15 17:00:00+00'); // arbitrary date that is a sale date
-    return date.toLocaleTimeString('en-US', {
+    if (endTimes.length === 0) return undefined;
+
+    const nextEnd = new Date(Math.min(...endTimes));
+    const label = nextEnd.toLocaleString('en-US', {
         timeZone: 'America/Los_Angeles',
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
         hour: 'numeric',
-        minute: 'numeric',
+        minute: '2-digit',
         hour12: true,
         timeZoneName: 'short',
     });
+
+    return `Next listed offer ends ${label}`;
 }
 
 // Supabase image URLs are sometimes protocol relative ("//wsrv.nl/...").

@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/providers/AuthContext';
 import { useAuthModal } from '@/providers/AuthModalContext';
 import supabase from '@/lib/supabase';
+import { useMythicStatus } from '@/lib/mythicStatus';
 import type {
     CatalogSaleWithItemRecord,
     MythicSaleWithItemRecord,
@@ -28,6 +29,7 @@ import { PAGES } from '@/content/pages';
 import { itemPath } from '@/content/items';
 import Seo from '@/components/Seo';
 import AdSlot from '@/components/AdSlot';
+import MythicShopNotice from '@/components/MythicShopNotice';
 import { FAQSection } from '@/components/FAQAccordion';
 import { SupportCard } from '@/components/Support';
 import RPIcon from '@/assets/RPIcon.png';
@@ -72,6 +74,7 @@ async function fetchAverageSkinDiscount(): Promise<number | null> {
 
 export default function Home() {
     const now = useNow();
+    const { canShowOffers } = useMythicStatus();
     const [snapshot, setSnapshot] = useState<HomeSnapshot>({
         sales: [],
         mythic: [],
@@ -85,6 +88,7 @@ export default function Home() {
     >(undefined);
 
     useEffect(() => {
+        let active = true;
         async function fetchHomeSnapshot() {
             const [salesResult, mythicResult, sanctumResult, yourShopResult] =
                 await Promise.all([
@@ -93,10 +97,12 @@ export default function Home() {
                         .select('*, CatalogItem(*, Skinline(*, Universe(*)))')
                         .eq('IsActive', true)
                         .eq('Currency', 'RP'),
-                    supabase
-                        .from('MythicSale')
-                        .select('*, CatalogItem(*)')
-                        .eq('IsActive', true),
+                    canShowOffers
+                        ? supabase
+                              .from('MythicSale')
+                              .select('*, CatalogItem(*)')
+                              .eq('IsActive', true)
+                        : Promise.resolve({ data: [], error: null }),
                     supabase
                         .from('SanctumSale')
                         .select('*, CatalogItem(*)')
@@ -108,6 +114,7 @@ export default function Home() {
                         .limit(1),
                 ]);
 
+            if (!active) return;
             if (salesResult.error || mythicResult.error) {
                 setErrorMsg(
                     'The live shop data did not load. Refresh the page to try again.',
@@ -126,12 +133,14 @@ export default function Home() {
             setLoading(false);
         }
 
-        async function fetchStats() {
-            setAverageDiscount(await fetchAverageSkinDiscount());
-        }
-
         fetchHomeSnapshot();
-        fetchStats();
+        return () => {
+            active = false;
+        };
+    }, [canShowOffers]);
+
+    useEffect(() => {
+        fetchAverageSkinDiscount().then(setAverageDiscount);
     }, []);
 
     const live = useMemo(() => {
@@ -140,7 +149,8 @@ export default function Home() {
                 (sale) => sale.CatalogItem.ItemType === 1 && !sale.Limited,
             )
             .sort((a, b) => b.PercentOff - a.PercentOff);
-        const mythicSkins = [...snapshot.mythic].sort((a, b) => {
+        const mythic = canShowOffers ? snapshot.mythic : [];
+        const mythicSkins = [...mythic].sort((a, b) => {
             const rank = { FEATURED: 0, BIWEEKLY: 1, WEEKLY: 2, DAILY: 3 };
             return rank[a.Section] - rank[b.Section] || b.Price - a.Price;
         });
@@ -162,7 +172,7 @@ export default function Home() {
             ),
             mythicReset: nextReset(
                 soonestEnd(
-                    snapshot.mythic.filter((sale) => sale.Section === 'DAILY'),
+                    mythic.filter((sale) => sale.Section === 'DAILY'),
                 ),
                 ROTATION_DAYS.mythicDaily,
                 now,
@@ -170,7 +180,7 @@ export default function Home() {
             yourShopLive,
             yourShopEnd: yourShopLive ? yourShop!.SaleEndAt : null,
         };
-    }, [snapshot, now]);
+    }, [snapshot, now, canShowOffers]);
 
     return (
         <>
@@ -201,25 +211,31 @@ export default function Home() {
                     )}
 
                     <div className="grid gap-4 lg:grid-cols-2">
-                        <ShopPanel
-                            to="/mythic"
-                            tone="mythic"
-                            title="Mythic Shop"
-                            cta="See the full Mythic Shop"
-                            loading={loading}
-                            count={snapshot.mythic.length}
-                            countLabel="offers"
-                            timerLabel="Daily reset in"
-                            resetsAt={live.mythicReset}
-                            now={now}
-                            items={live.mythicSkins.slice(0, 5).map((sale) => ({
-                                id: sale.OfferID,
-                                name: sale.CatalogItem.Name,
-                                image: sale.CatalogItem.ImageURL,
-                                price: sale.Price,
-                                icon: MEIcon,
-                            }))}
-                        />
+                        {canShowOffers ? (
+                            <ShopPanel
+                                to="/mythic"
+                                tone="mythic"
+                                title="Mythic Shop"
+                                cta="See the full Mythic Shop"
+                                loading={loading}
+                                count={live.mythicSkins.length}
+                                countLabel="offers"
+                                timerLabel="Daily reset in"
+                                resetsAt={live.mythicReset}
+                                now={now}
+                                items={live.mythicSkins
+                                    .slice(0, 5)
+                                    .map((sale) => ({
+                                        id: sale.OfferID,
+                                        name: sale.CatalogItem.Name,
+                                        image: sale.CatalogItem.ImageURL,
+                                        price: sale.Price,
+                                        icon: MEIcon,
+                                    }))}
+                            />
+                        ) : (
+                            <MythicShopNotice compact />
+                        )}
                         <ShopPanel
                             to="/sales"
                             tone="gold"
@@ -301,7 +317,7 @@ export default function Home() {
                             loading
                                 ? null
                                 : String(
-                                      snapshot.mythic.length +
+                                      live.mythicSkins.length +
                                           snapshot.sales.length,
                                   )
                         }
@@ -344,6 +360,7 @@ function Hero({
 }) {
     const { session } = useAuth();
     const { openModal } = useAuthModal();
+    const { canShowOffers } = useMythicStatus();
 
     const preview: HeroItem[] = [
         ...mythic.slice(0, 2).map((sale) => sale.CatalogItem),
@@ -373,7 +390,11 @@ function Hero({
                             size="lg"
                             className="h-12 px-6 text-base font-semibold"
                         >
-                            <Link to="/mythic">See today’s Mythic Shop</Link>
+                            {canShowOffers ? (
+                                <Link to="/mythic">See today’s Mythic Shop</Link>
+                            ) : (
+                                <Link to="/sales">See this week’s skin sale</Link>
+                            )}
                         </Button>
                         {session ? (
                             <Button

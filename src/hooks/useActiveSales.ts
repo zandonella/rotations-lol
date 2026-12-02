@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import supabase from '@/lib/supabase';
+import { useMythicStatus } from '@/lib/mythicStatus';
 import type {
     CatalogItemRecord,
     CatalogSaleRecord,
@@ -18,7 +19,9 @@ type ActiveSales = {
 
 // Loads every live skin sale and Mythic Shop offer once, so pages that show
 // catalog items (wishlist, leaderboard) can flag the ones on sale right now.
+// Mythic offers are skipped while Mythic Shop tracking is paused for review.
 export function useActiveSales() {
+    const { canShowOffers } = useMythicStatus();
     const [sales, setSales] = useState<ActiveSales>({
         catalog: [],
         mythic: [],
@@ -26,11 +29,15 @@ export function useActiveSales() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        let active = true;
         async function fetchSales() {
             const [catalogRes, mythicRes] = await Promise.all([
                 supabase.from('CatalogSale').select('*').eq('IsActive', true),
-                supabase.from('MythicSale').select('*').eq('IsActive', true),
+                canShowOffers
+                    ? supabase.from('MythicSale').select('*').eq('IsActive', true)
+                    : Promise.resolve({ data: [], error: null }),
             ]);
+            if (!active) return;
             setSales({
                 catalog: (catalogRes.data as CatalogSaleRecord[]) ?? [],
                 mythic: (mythicRes.data as MythicSaleRecord[]) ?? [],
@@ -38,7 +45,10 @@ export function useActiveSales() {
             setLoading(false);
         }
         fetchSales();
-    }, []);
+        return () => {
+            active = false;
+        };
+    }, [canShowOffers]);
 
     const findSale = useCallback(
         (item: CatalogItemRecord): ActiveSale | undefined => {
@@ -65,7 +75,7 @@ export function useActiveSales() {
                 };
             }
 
-            const mythicSale = sales.mythic.find(
+            const mythicSale = (canShowOffers ? sales.mythic : []).find(
                 (sale) =>
                     live(sale) &&
                     (sale.PrimaryItemID === item.ItemID ||
@@ -81,7 +91,7 @@ export function useActiveSales() {
             }
             return undefined;
         },
-        [sales],
+        [sales, canShowOffers],
     );
 
     return { findSale, loading };
