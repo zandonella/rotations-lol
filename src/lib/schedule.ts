@@ -12,9 +12,6 @@ const DAY = 86_400_000;
 export const RIOT_TIME_ZONE = 'America/Los_Angeles';
 
 export const ROTATION_DAYS = {
-    mythicDaily: 1,
-    mythicWeekly: 7,
-    mythicBiweekly: 14,
     skinSale: 7,
 } as const;
 

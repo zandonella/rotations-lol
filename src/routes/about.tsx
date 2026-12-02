@@ -29,7 +29,7 @@ export default function About() {
                     <h2>What Rotations.lol does</h2>
                     <p>
                         League of Legends rotates its store constantly. The
-                        Mythic Shop resets every day and every week, a new skin
+                        Mythic Shop features new offers regularly, a new skin
                         sale starts every week, Sanctum banners come and go, and
                         Your Shop returns a few times a year. Rotations.lol
                         keeps track of all of it so you can check the shop in a
@@ -38,21 +38,13 @@ export default function About() {
                     <ul>
                         <li>
                             The <Link to="/mythic">Mythic Shop tracker</Link>{' '}
-                            shows today’s daily, weekly, and biweekly offers
+                            shows the featured offers that every player sees,
                             with live countdowns.
                         </li>
                         <li>
                             The <Link to="/sales">skin sale page</Link> lists
                             every discounted skin, chroma, and bundle in this
                             week’s sale.
-                        </li>
-                        <li>
-                            The{' '}
-                            <Link to="/mythic/history">
-                                Mythic Shop history
-                            </Link>{' '}
-                            records every past rotation so you can see when a
-                            skin was last available.
                         </li>
                         <li>
                             The{' '}

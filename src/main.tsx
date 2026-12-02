@@ -7,7 +7,6 @@ import { AuthContextProvider } from './providers/AuthContext.tsx';
 import { AuthModalProvider } from './providers/AuthModalContext.tsx';
 import { WishlistProvider } from './providers/WishlistContext.tsx';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import MythicStatusProvider from './providers/MythicStatusProvider';
 import NavLayout from './layouts/NavLayout.tsx';
 import ProtectedRoute from './layouts/ProtectedRoute.tsx';
 import ScrollToTop from './lib/ScrollToTop.tsx';
@@ -18,7 +17,6 @@ import Home from './routes/home.tsx';
 import MythicShop from './routes/mythicShop.tsx';
 import SkinSales from './routes/skinSales.tsx';
 
-const MythicHistory = lazy(() => import('./routes/MythicHistory.tsx'));
 const Catalog = lazy(() => import('./routes/catalog.tsx'));
 const Wishlist = lazy(() => import('./routes/wishlist.tsx'));
 const Leaderboard = lazy(() => import('./routes/Leaderboard.tsx'));
@@ -43,6 +41,7 @@ const REDIRECTS: Record<string, string> = {
     '/mythic-shop': '/mythic',
     '/mythicshop': '/mythic',
     '/mythic-shop-rotation': '/mythic',
+    '/mythic/history': '/mythic',
     '/sale': '/sales',
     '/skin-sales': '/sales',
     '/skins': '/catalog',
@@ -54,87 +53,81 @@ const REDIRECTS: Record<string, string> = {
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
         <BrowserRouter>
-            <MythicStatusProvider>
-                <TooltipProvider>
-                    <AuthContextProvider>
-                        <AuthModalProvider>
-                            <WishlistProvider>
-                                <ScrollToTop />
-                                <Routes>
-                                    <Route element={<NavLayout />}>
-                                        <Route path="/" element={<Home />} />
+            <TooltipProvider>
+                <AuthContextProvider>
+                    <AuthModalProvider>
+                        <WishlistProvider>
+                            <ScrollToTop />
+                            <Routes>
+                                <Route element={<NavLayout />}>
+                                    <Route path="/" element={<Home />} />
+                                    <Route
+                                        path="/mythic"
+                                        element={<MythicShop />}
+                                    />
+                                    <Route
+                                        path="/sales"
+                                        element={<SkinSales />}
+                                    />
+                                    <Route
+                                        path="/catalog"
+                                        element={<Catalog />}
+                                    />
+                                    <Route
+                                        path="/wishlist"
+                                        element={<Wishlist />}
+                                    />
+                                    <Route
+                                        path="/leaderboard"
+                                        element={<Leaderboard />}
+                                    />
+                                    <Route
+                                        path="/your-shop"
+                                        element={<YourShop />}
+                                    />
+                                    <Route
+                                        path="/sanctum-calculator"
+                                        element={<SanctumCalculator />}
+                                    />
+                                    <Route path="/about" element={<About />} />
+                                    <Route
+                                        path="/privacy"
+                                        element={<Privacy />}
+                                    />
+                                    <Route path="/terms" element={<Terms />} />
+                                    <Route element={<ProtectedRoute />}>
                                         <Route
-                                            path="/mythic"
-                                            element={<MythicShop />}
+                                            path="/settings"
+                                            element={<Settings />}
                                         />
-                                        <Route
-                                            path="/mythic/history"
-                                            element={<MythicHistory />}
-                                        />
-                                        <Route
-                                            path="/sales"
-                                            element={<SkinSales />}
-                                        />
-                                        <Route
-                                            path="/catalog"
-                                            element={<Catalog />}
-                                        />
-                                        <Route
-                                            path="/wishlist"
-                                            element={<Wishlist />}
-                                        />
-                                        <Route
-                                            path="/leaderboard"
-                                            element={<Leaderboard />}
-                                        />
-                                        <Route
-                                            path="/your-shop"
-                                            element={<YourShop />}
-                                        />
-                                        <Route
-                                            path="/sanctum-calculator"
-                                            element={<SanctumCalculator />}
-                                        />
-                                        <Route path="/about" element={<About />} />
-                                        <Route
-                                            path="/privacy"
-                                            element={<Privacy />}
-                                        />
-                                        <Route path="/terms" element={<Terms />} />
-                                        <Route element={<ProtectedRoute />}>
-                                            <Route
-                                                path="/settings"
-                                                element={<Settings />}
-                                            />
-                                        </Route>
-                                        {/* One page per catalog item, such as
-                                        /skins/star-guardian-ahri-103015. */}
-                                        {ITEM_TYPE_PATHS.map((typePath) => (
-                                            <Route
-                                                key={typePath}
-                                                path={`/${typePath}/:slug`}
-                                                element={<ItemPage />}
-                                            />
-                                        ))}
-                                        {Object.entries(REDIRECTS).map(
-                                            ([from, to]) => (
-                                                <Route
-                                                    key={from}
-                                                    path={from}
-                                                    element={
-                                                        <Navigate to={to} replace />
-                                                    }
-                                                />
-                                            ),
-                                        )}
-                                        <Route path="*" element={<NotFound />} />
                                     </Route>
-                                </Routes>
-                            </WishlistProvider>
-                        </AuthModalProvider>
-                    </AuthContextProvider>
-                </TooltipProvider>
-            </MythicStatusProvider>
+                                    {/* One page per catalog item, such as
+                                        /skins/star-guardian-ahri-103015. */}
+                                    {ITEM_TYPE_PATHS.map((typePath) => (
+                                        <Route
+                                            key={typePath}
+                                            path={`/${typePath}/:slug`}
+                                            element={<ItemPage />}
+                                        />
+                                    ))}
+                                    {Object.entries(REDIRECTS).map(
+                                        ([from, to]) => (
+                                            <Route
+                                                key={from}
+                                                path={from}
+                                                element={
+                                                    <Navigate to={to} replace />
+                                                }
+                                            />
+                                        ),
+                                    )}
+                                    <Route path="*" element={<NotFound />} />
+                                </Route>
+                            </Routes>
+                        </WishlistProvider>
+                    </AuthModalProvider>
+                </AuthContextProvider>
+            </TooltipProvider>
         </BrowserRouter>
     </StrictMode>,
 );

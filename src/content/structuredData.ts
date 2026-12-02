@@ -40,7 +40,7 @@ type Crumb = { name: string; path: string };
 export function breadcrumbTrail(page: PageContent): Crumb[] {
     const home = { name: PAGES.home.name, path: PAGES.home.path };
     if (page.trail) return [home, ...page.trail];
-    // Nested pages like /mythic/history get their parent in the trail.
+    // Nested pages get their parent in the trail.
     const parent = Object.values(PAGES as Record<string, PageContent>).find(
         (candidate) =>
             candidate.path !== '/' &&

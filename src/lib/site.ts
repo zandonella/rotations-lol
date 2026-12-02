@@ -22,11 +22,6 @@ export const PRIMARY_NAV: NavItem[] = [
 
 export const TOOLS_NAV: NavItem[] = [
     {
-        to: '/mythic/history',
-        label: 'Mythic Shop History',
-        description: 'Recorded rotations, searchable by skin.',
-    },
-    {
         to: '/sanctum-calculator',
         label: 'Sanctum Calculator',
         description: 'Current banners, pity, and RP cost.',

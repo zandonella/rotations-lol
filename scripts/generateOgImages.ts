@@ -91,6 +91,7 @@ await context.addInitScript(() => {
         'discord-improving-v1',
         'mythic-26-22-upcoming-v1',
         'mythic-26-22-review-v1',
+        'site-refresh-2026-12-v1',
     ]) {
         localStorage.setItem(`announcement-dismissed-${id}`, 'true');
     }

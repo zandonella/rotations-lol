@@ -47,7 +47,7 @@ const homeFAQs: FAQ[] = [
     {
         title: 'What does Rotations.lol track?',
         content:
-            'Rotations.lol is a League of Legends shop tracker. It follows the Mythic Shop rotation, the weekly skin sale, Sanctum banners, and Your Shop. It also has a searchable catalog of more than 16,000 cosmetics, and every item has its own page with the sales we have recorded for it.',
+            'Rotations.lol is a League of Legends shop tracker. It follows the featured Mythic Shop offers, the weekly skin sale, Sanctum banners, and Your Shop. It also has a searchable catalog of more than 16,000 cosmetics, and every item has its own page with the sales we have recorded for it.',
     },
     {
         title: 'How do I get notified when a skin goes on sale in League of Legends?',
@@ -85,12 +85,27 @@ const mythicFAQs: FAQ[] = [
     {
         title: 'What is in the Mythic Shop today?',
         content:
-            'This page lists everything in the current LoL Mythic Shop, including the featured offer and the biweekly, weekly, and daily rotations. It updates automatically after every reset.',
+            'This page lists the featured offers in the current LoL Mythic Shop. Featured offers are the same for every player, so the list is accurate no matter which account you play on. Each card shows the Mythic Essence price and how long the offer has left.',
     },
     {
-        title: 'When is the next Mythic Shop rotation?',
+        title: 'Why does Rotations.lol only show featured Mythic Shop offers?',
         content:
-            'The daily offers reset every day at 00:00 UTC, which is 5:00 PM Pacific time during daylight saving time and 4:00 PM Pacific time in winter. The weekly offers change once a week and the biweekly offers change every two weeks, both at 00:00 UTC. The featured offer has its own end date. Each section on this page has a countdown to its next reset.',
+            'Since Patch 26.22, Riot personalizes the daily, weekly, and biweekly Mythic Shop rotations for each player. Two players can see different offers on the same day, so no single list would be correct for everyone. The featured offers are still identical for all players, so those are the ones Rotations.lol tracks.',
+    },
+    {
+        title: 'How do I see my own daily, weekly, and biweekly Mythic Shop rotations?',
+        content:
+            'Open the Mythic Shop in the League of Legends client. Your personalized daily, weekly, and biweekly rotations are shown there and are specific to your account.',
+    },
+    {
+        title: 'When does the featured Mythic Shop offer change?',
+        content:
+            'Each featured offer has its own end date, which Riot Games sets. The countdown on every featured card shows how long that offer has left, and this page updates automatically when a new featured offer appears.',
+    },
+    {
+        title: 'Will Rotations.lol track the personalized rotations again?',
+        content:
+            'If Riot makes the daily, weekly, and biweekly Mythic Shop listings shared between players again, Rotations.lol will bring rotation tracking back.',
     },
     {
         title: 'How much Mythic Essence do Mythic Shop items cost?',
@@ -98,14 +113,9 @@ const mythicFAQs: FAQ[] = [
             'Prices vary by item. Prestige skins usually cost 125 or more Mythic Essence, while chromas, icons, and emotes cost less. Each card on this page shows the current Mythic Essence price.',
     },
     {
-        title: 'Can I see past Mythic Shop rotations?',
-        content:
-            'Yes. The Mythic Shop history page lists the rotations Rotations.lol has recorded since it started tracking the Mythic Shop. Search for a skin to see when it last appeared.',
-    },
-    {
         title: 'Do Mythic Shop skins come back?',
         content:
-            'Many Mythic Shop skins return in later rotations, but Riot Games controls the schedule and does not announce it ahead of time. Add a skin to your wishlist and Rotations.lol will email you when it is back.',
+            'Many Mythic Shop skins return in later rotations, but Riot Games controls the schedule and does not announce it ahead of time. Add a skin to your wishlist and Rotations.lol will email you when it returns as a featured offer.',
     },
     {
         title: 'Does the Mythic Shop include discounted skins?',
@@ -115,30 +125,7 @@ const mythicFAQs: FAQ[] = [
     {
         title: 'Do I need an account to check the Mythic Shop?',
         content:
-            'No account is required to view the current Mythic Shop. You only need one if you want a wishlist and an email when your items return.',
-    },
-];
-
-const mythicHistoryFAQs: FAQ[] = [
-    {
-        title: 'How far back does the Mythic Shop history go?',
-        content:
-            'The history starts when Rotations.lol began recording the Mythic Shop, so it covers recent rotations only. Every daily, weekly, and biweekly reset since then is included, and the record grows after each reset.',
-    },
-    {
-        title: 'How do I check when a skin was last in the Mythic Shop?',
-        content:
-            'Type the skin name into the search box on this page. The results show every recorded rotation that included the item, with the newest appearance first. Each skin also has its own page with the same history.',
-    },
-    {
-        title: 'Can the history predict the next Mythic Shop rotation?',
-        content:
-            'No. Riot Games does not publish future Mythic Shop rotations. The history shows how often an item has come back since tracking began, which gives a rough idea of how long you might wait.',
-    },
-    {
-        title: 'How can I get notified when a skin returns to the Mythic Shop?',
-        content:
-            'Add the skin to your wishlist with a free account. Rotations.lol sends you an email when the item is back in the Mythic Shop.',
+            'No account is required to view the featured Mythic Shop offers. You only need one if you want a wishlist and an email when your items return.',
     },
 ];
 
@@ -324,9 +311,9 @@ export const PAGES = {
         name: 'Home',
         title: 'LoL Shop Rotation Today | Mythic Shop and Skin Sale Tracker',
         description:
-            'See today’s LoL Mythic Shop rotation, the weekly skin sale, and Sanctum banners. Add any skin to your wishlist and get an email when it goes on sale.',
+            'See the featured LoL Mythic Shop offers, the weekly skin sale, and Sanctum banners. Add any skin to your wishlist and get an email when it goes on sale.',
         h1: 'Today’s League of Legends shop rotation',
-        intro: 'Rotations.lol shows what is in the Mythic Shop, the weekly skin sale, and the Sanctum right now, so you can check the LoL shop without opening the client. Add skins to your wishlist and we will email you when one of them goes on sale.',
+        intro: 'Rotations.lol shows the featured Mythic Shop offers, the weekly skin sale, and the Sanctum right now, so you can check the LoL shop without opening the client. Add skins to your wishlist and we will email you when one of them goes on sale.',
         faqs: homeFAQs,
         indexable: true,
         priority: '1.00',
@@ -336,29 +323,15 @@ export const PAGES = {
         path: '/mythic',
         slug: 'mythic',
         name: 'Mythic Shop',
-        title: 'LoL Mythic Shop Rotation Today | League of Legends Mythic Shop',
+        title: 'LoL Mythic Shop Featured Offers Today | Rotations.lol',
         description:
-            'See today’s LoL Mythic Shop rotation with featured, biweekly, weekly, and daily offers, Mythic Essence prices, and a live countdown to the next reset.',
-        h1: 'Today’s LoL Mythic Shop rotation',
-        intro: 'Every offer in the current League of Legends Mythic Shop, from the featured Prestige skins to the daily Mythic Essence offers. The page updates after every reset, and each section shows when its rotation changes next.',
+            'See the featured offers in the current LoL Mythic Shop with Mythic Essence prices and live countdowns. Learn why daily and weekly rotations are personalized since Patch 26.22.',
+        h1: 'Featured LoL Mythic Shop offers',
+        intro: 'The featured offers in the current League of Legends Mythic Shop, with their Mythic Essence prices and a live countdown to the end of each offer. These offers are the same for every player, and this page updates automatically when Riot changes them.',
         faqs: mythicFAQs,
         indexable: true,
         priority: '1.00',
         changefreq: 'hourly',
-    },
-    mythicHistory: {
-        path: '/mythic/history',
-        slug: 'mythic-history',
-        name: 'Mythic Shop History',
-        title: 'Mythic Shop Rotation History | Past LoL Mythic Shop Offers',
-        description:
-            'Browse past League of Legends Mythic Shop rotations recorded by Rotations.lol. Search any skin to see when it was last in the Mythic Shop and what it cost.',
-        h1: 'Mythic Shop rotation history',
-        intro: 'Past League of Legends Mythic Shop rotations recorded by Rotations.lol. Search for a skin to see which rotations included it and what it cost. The record starts when tracking began, so older rotations are not included.',
-        faqs: mythicHistoryFAQs,
-        indexable: true,
-        priority: '0.80',
-        changefreq: 'daily',
     },
     sales: {
         path: '/sales',

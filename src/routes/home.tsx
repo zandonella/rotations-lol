@@ -5,7 +5,6 @@ import {
     LuCalculator,
     LuCalendarDays,
     LuHeart,
-    LuHistory,
     LuSearch,
     LuTrophy,
 } from 'react-icons/lu';
@@ -14,7 +13,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/providers/AuthContext';
 import { useAuthModal } from '@/providers/AuthModalContext';
 import supabase from '@/lib/supabase';
-import { useMythicStatus } from '@/lib/mythicStatus';
 import type {
     CatalogSaleWithItemRecord,
     MythicSaleWithItemRecord,
@@ -29,7 +27,6 @@ import { PAGES } from '@/content/pages';
 import { itemPath } from '@/content/items';
 import Seo from '@/components/Seo';
 import AdSlot from '@/components/AdSlot';
-import MythicShopNotice from '@/components/MythicShopNotice';
 import { FAQSection } from '@/components/FAQAccordion';
 import { SupportCard } from '@/components/Support';
 import RPIcon from '@/assets/RPIcon.png';
@@ -74,7 +71,6 @@ async function fetchAverageSkinDiscount(): Promise<number | null> {
 
 export default function Home() {
     const now = useNow();
-    const { canShowOffers } = useMythicStatus();
     const [snapshot, setSnapshot] = useState<HomeSnapshot>({
         sales: [],
         mythic: [],
@@ -97,12 +93,10 @@ export default function Home() {
                         .select('*, CatalogItem(*, Skinline(*, Universe(*)))')
                         .eq('IsActive', true)
                         .eq('Currency', 'RP'),
-                    canShowOffers
-                        ? supabase
-                              .from('MythicSale')
-                              .select('*, CatalogItem(*)')
-                              .eq('IsActive', true)
-                        : Promise.resolve({ data: [], error: null }),
+                    supabase
+                        .from('MythicSale')
+                        .select('*, CatalogItem(*)')
+                        .eq('IsActive', true),
                     supabase
                         .from('SanctumSale')
                         .select('*, CatalogItem(*)')
@@ -137,7 +131,7 @@ export default function Home() {
         return () => {
             active = false;
         };
-    }, [canShowOffers]);
+    }, []);
 
     useEffect(() => {
         fetchAverageSkinDiscount().then(setAverageDiscount);
@@ -149,11 +143,10 @@ export default function Home() {
                 (sale) => sale.CatalogItem.ItemType === 1 && !sale.Limited,
             )
             .sort((a, b) => b.PercentOff - a.PercentOff);
-        const mythic = canShowOffers ? snapshot.mythic : [];
-        const mythicSkins = [...mythic].sort((a, b) => {
-            const rank = { FEATURED: 0, BIWEEKLY: 1, WEEKLY: 2, DAILY: 3 };
-            return rank[a.Section] - rank[b.Section] || b.Price - a.Price;
-        });
+        // Only featured offers are tracked, since Riot personalizes the rest.
+        const mythicSkins = snapshot.mythic
+            .filter((sale) => sale.Section === 'FEATURED')
+            .sort((a, b) => b.Price - a.Price);
         const yourShop = snapshot.yourShop;
         const yourShopLive =
             !!yourShop &&
@@ -170,17 +163,13 @@ export default function Home() {
                 now,
                 RIOT_TIME_ZONE,
             ),
-            mythicReset: nextReset(
-                soonestEnd(
-                    mythic.filter((sale) => sale.Section === 'DAILY'),
-                ),
-                ROTATION_DAYS.mythicDaily,
-                now,
+            mythicEnd: soonestEnd(
+                mythicSkins.filter((sale) => Date.parse(sale.SaleEndAt) > now),
             ),
             yourShopLive,
             yourShopEnd: yourShopLive ? yourShop!.SaleEndAt : null,
         };
-    }, [snapshot, now, canShowOffers]);
+    }, [snapshot, now]);
 
     return (
         <>
@@ -211,31 +200,31 @@ export default function Home() {
                     )}
 
                     <div className="grid gap-4 lg:grid-cols-2">
-                        {canShowOffers ? (
-                            <ShopPanel
-                                to="/mythic"
-                                tone="mythic"
-                                title="Mythic Shop"
-                                cta="See the full Mythic Shop"
-                                loading={loading}
-                                count={live.mythicSkins.length}
-                                countLabel="offers"
-                                timerLabel="Daily reset in"
-                                resetsAt={live.mythicReset}
-                                now={now}
-                                items={live.mythicSkins
-                                    .slice(0, 5)
-                                    .map((sale) => ({
-                                        id: sale.OfferID,
-                                        name: sale.CatalogItem.Name,
-                                        image: sale.CatalogItem.ImageURL,
-                                        price: sale.Price,
-                                        icon: MEIcon,
-                                    }))}
-                            />
-                        ) : (
-                            <MythicShopNotice compact />
-                        )}
+                        <ShopPanel
+                            to="/mythic"
+                            tone="mythic"
+                            title="Mythic Shop"
+                            cta="See the full Mythic Shop"
+                            loading={loading}
+                            count={live.mythicSkins.length}
+                            countLabel={
+                                live.mythicSkins.length === 1
+                                    ? 'featured offer'
+                                    : 'featured offers'
+                            }
+                            timerLabel="Featured offer ends in"
+                            resetsAt={live.mythicEnd}
+                            now={now}
+                            items={live.mythicSkins
+                                .slice(0, 5)
+                                .map((sale) => ({
+                                    id: sale.OfferID,
+                                    name: sale.CatalogItem.Name,
+                                    image: sale.CatalogItem.ImageURL,
+                                    price: sale.Price,
+                                    icon: MEIcon,
+                                }))}
+                        />
                         <ShopPanel
                             to="/sales"
                             tone="gold"
@@ -258,7 +247,7 @@ export default function Home() {
                         />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
                         <ToolCard
                             to="/sanctum-calculator"
                             icon={<LuCalculator />}
@@ -285,13 +274,6 @@ export default function Home() {
                             }
                             highlight={live.yourShopLive}
                             body="Whether Your Shop is open and how the personal discounts work."
-                        />
-                        <ToolCard
-                            to="/mythic/history"
-                            icon={<LuHistory />}
-                            title="Mythic Shop history"
-                            status="Search past rotations"
-                            body="Look up when a skin was last in the Mythic Shop."
                         />
                         <ToolCard
                             to="/leaderboard"
@@ -360,7 +342,6 @@ function Hero({
 }) {
     const { session } = useAuth();
     const { openModal } = useAuthModal();
-    const { canShowOffers } = useMythicStatus();
 
     const preview: HeroItem[] = [
         ...mythic.slice(0, 2).map((sale) => sale.CatalogItem),
@@ -390,11 +371,7 @@ function Hero({
                             size="lg"
                             className="h-12 px-6 text-base font-semibold"
                         >
-                            {canShowOffers ? (
-                                <Link to="/mythic">See today’s Mythic Shop</Link>
-                            ) : (
-                                <Link to="/sales">See this week’s skin sale</Link>
-                            )}
+                            <Link to="/mythic">See today’s Mythic Shop</Link>
                         </Button>
                         {session ? (
                             <Button
@@ -661,7 +638,7 @@ function HowItWorks() {
         {
             icon: <LuBell />,
             title: 'Get an email when it is on sale',
-            body: 'When something on your list shows up in a skin sale or the Mythic Shop, we send you one email about it.',
+            body: 'When something on your list goes on sale or returns as a featured Mythic Shop offer, we send you one email about it.',
         },
     ];
 

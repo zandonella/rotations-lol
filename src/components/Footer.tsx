@@ -20,7 +20,6 @@ const COLUMNS = [
         title: 'Browse',
         links: [
             { to: '/catalog', label: 'All LoL Skins' },
-            { to: '/mythic/history', label: 'Mythic Shop History' },
             { to: '/leaderboard', label: 'Most Wishlisted Skins' },
             { to: '/wishlist', label: 'My Wishlist' },
         ],
