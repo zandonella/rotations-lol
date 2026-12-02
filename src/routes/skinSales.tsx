@@ -9,9 +9,10 @@ import {
     cn,
     formatLocalDateTime,
     formatLocalTime,
-    hasEnded,
     soonestEnd,
 } from '@/lib/utils.ts';
+import { RIOT_TIME_ZONE, ROTATION_DAYS, nextReset } from '@/lib/schedule';
+import { itemPath } from '@/content/items';
 import { useWishlist } from '@/providers/WishlistContext.tsx';
 import { useNow } from '@/hooks/useNow';
 import { PAGES, pageUrl } from '@/content/pages';
@@ -26,7 +27,6 @@ import {
     CountdownChip,
     EmptyState,
     ErrorNotice,
-    LiveBadge,
     SectionHeader,
 } from '@/components/Section';
 import { Button } from '@/components/ui/button.tsx';
@@ -403,17 +403,28 @@ export default function SkinSales() {
     );
 
     const stats = useMemo(() => {
-        const skins = [...sections.weekly.sales, ...sections.limited.sales];
-        const bestDiscount = skins.reduce(
-            (max, sale) => Math.max(max, sale.PercentOff || 0),
-            0,
+        const discounted = sections.weekly.sales.filter(
+            (sale) => sale.PercentOff > 0,
         );
+        const averageDiscount = discounted.length
+            ? Math.round(
+                  discounted.reduce((sum, sale) => sum + sale.PercentOff, 0) /
+                      discounted.length,
+              )
+            : 0;
         return {
             skinCount: sections.weekly.total + sections.limited.total,
-            bestDiscount,
-            weeklyEndsAt: soonestEnd(sections.weekly.sales),
+            averageDiscount,
+            // Follows the weekly schedule even if the new sale has not been
+            // picked up yet.
+            weeklyEndsAt: nextReset(
+                soonestEnd(sections.weekly.sales),
+                ROTATION_DAYS.skinSale,
+                now,
+                RIOT_TIME_ZONE,
+            ),
         };
-    }, [sections]);
+    }, [sections, now]);
 
     const itemList = useMemo(
         () => ({
@@ -457,7 +468,10 @@ export default function SkinSales() {
         const state = sections[config.id];
         const sales = sortFor(config, state.sales);
         const remaining = Math.max(state.total - state.sales.length, 0);
-        const endsAt = soonestEnd(state.sales);
+        const endsAt =
+            config.id === 'weekly'
+                ? stats.weeklyEndsAt
+                : soonestEnd(state.sales);
         // Only show a countdown on each card when the section mixes end dates.
         const mixedEnds =
             new Set(state.sales.map((sale) => sale.SaleEndAt)).size > 1;
@@ -498,7 +512,8 @@ export default function SkinSales() {
                                                 name={item.Name}
                                                 itemType={item.ItemType}
                                                 imageUrl={item.ImageURL}
-                                                skinline={item.Skinline?.Name}
+                                                href={itemPath(item)}
+                                                subtitle={item.Skinline?.Name}
                                                 wishlisted={isWishlisted(
                                                     item.ItemID,
                                                 )}
@@ -568,9 +583,6 @@ export default function SkinSales() {
 
             <PageHeader
                 page={page}
-                eyebrow={
-                    <LiveBadge>Updated automatically every week</LiveBadge>
-                }
                 aside={
                     allLoaded &&
                     stats.skinCount > 0 && (
@@ -580,23 +592,22 @@ export default function SkinSales() {
                                 value={String(stats.skinCount)}
                             />
                             <Stat
-                                label="Best discount"
+                                label="Average discount"
                                 value={
-                                    stats.bestDiscount
-                                        ? `${stats.bestDiscount}%`
+                                    stats.averageDiscount
+                                        ? `${stats.averageDiscount}%`
                                         : 'None'
                                 }
                             />
                             <Stat
                                 label="Sale ends in"
                                 value={
-                                    stats.weeklyEndsAt &&
-                                    !hasEnded(stats.weeklyEndsAt, now)
+                                    stats.weeklyEndsAt
                                         ? calculateTimeUntilEnd(
                                               stats.weeklyEndsAt,
                                               now,
                                           )
-                                        : 'Soon'
+                                        : 'Unknown'
                                 }
                             />
                         </dl>
@@ -619,12 +630,12 @@ export default function SkinSales() {
                 {allLoaded && visible.length === 0 ? (
                     <EmptyState
                         icon={<LuTag className="size-6" />}
-                        title="The next skin sale is on its way"
+                        title="There is no skin sale right now"
                     >
                         <p>
-                            There are no active League of Legends skin sales
-                            right now, which usually means a new sale is about
-                            to start. Check back shortly.
+                            No League of Legends skin sales are active at the
+                            moment. A new sale usually starts within a few
+                            minutes of the last one ending.
                         </p>
                     </EmptyState>
                 ) : (
@@ -640,7 +651,7 @@ export default function SkinSales() {
                 <WishlistCta
                     location="sales"
                     title="Get an email when your skin goes on sale"
-                    body="Skin sales change every week and most skins only get discounted a few times a year. Wishlist the ones you want and we will tell you the moment they are on sale."
+                    body="Skin sales change every week and most skins are only discounted a few times a year. Add the ones you want to your wishlist and we will email you when they are on sale."
                 />
 
                 <SupportCard location="sales" />
@@ -714,23 +725,20 @@ function SaleSchedule({ endsAt, now }: { endsAt: string | null; now: number }) {
                     LoL skin sale schedule
                 </h2>
                 <p className="text-muted-foreground mt-3 text-sm leading-6">
-                    League of Legends runs a new skin sale every week, with a
-                    fresh batch of skins discounted between 20% and 60%. Riot
-                    does not announce next week’s sale in advance, so the best
-                    way to catch a specific skin is to wishlist it. This page
-                    switches to the new sale automatically as soon as it goes
-                    live.
+                    League of Legends starts a new skin sale every week, with
+                    discounts usually between 20% and 60%. Riot does not
+                    announce the next sale ahead of time, so the easiest way to
+                    catch a specific skin is to add it to your wishlist. This
+                    page switches to the new sale as soon as it starts.
                 </p>
             </div>
             {endsAt && (
                 <div className="border-border bg-background/50 rounded-xl border px-5 py-4 md:min-w-56">
-                    <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+                    <p className="text-muted-foreground text-sm font-medium">
                         Next skin sale in
                     </p>
                     <p className="mt-1 text-3xl font-extrabold tabular-nums">
-                        {hasEnded(endsAt, now)
-                            ? 'Any minute'
-                            : calculateTimeUntilEnd(endsAt, now)}
+                        {calculateTimeUntilEnd(endsAt, now)}
                     </p>
                     <p className="text-muted-foreground mt-1 text-sm">
                         {formatLocalDateTime(endsAt)}

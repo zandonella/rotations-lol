@@ -10,6 +10,13 @@
 // `try_files $uri $uri/index.html`. Unknown paths fall back to dist/200.html,
 // a neutral app shell with no canonical or page copy.
 //
+// It also prerenders one page per catalog item (dist/skins/<slug>-<id>/ and
+// so on) from a full export of the catalog and sale history, then writes
+// the sitemaps (see scripts/sitemaps.ts). That needs VITE_SUPABASE_URL and
+// VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY, and the build fails when the data
+// cannot be loaded so a deploy never ships without item pages. Set
+// SKIP_ITEM_PAGES=1 to build without them, for example offline.
+//
 // When VITE_ADSENSE_CLIENT is set, this also writes dist/ads.txt and adds the
 // google-adsense-account meta tag that AdSense uses to verify the site.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,13 +30,32 @@ import {
     pageUrl,
     type PageContent,
 } from './routeMeta.ts';
-import { jsonLdString, pageGraph } from '../src/content/structuredData.ts';
+import {
+    breadcrumbTrail,
+    jsonLdString,
+    pageGraph,
+} from '../src/content/structuredData.ts';
+import {
+    ITEM_TYPES,
+    currencyName,
+    formatDateRange,
+    historyRows,
+    itemPage,
+    itemPath,
+    usualPrice,
+    type ItemKey,
+} from '../src/content/items.ts';
+import { loadItemEntries, type ItemEntry } from './itemData.ts';
+import { writeSitemaps, type SitemapEntry } from './sitemaps.ts';
 
 const rootDir = fileURLToPath(new URL('../', import.meta.url));
 const distDir = fileURLToPath(new URL('../dist/', import.meta.url));
 const template = readFileSync(`${distDir}index.html`, 'utf8');
 const env = loadEnv('production', rootDir, 'VITE_');
 const adsenseClient = env.VITE_ADSENSE_CLIENT?.trim();
+
+// The static history table on item pages stops after this many rows.
+const STATIC_HISTORY_ROWS = 40;
 
 function esc(value: string): string {
     return value
@@ -83,8 +109,14 @@ const PRERENDER_STYLE = `<style data-static-head>
 .prerender h2{font-size:1.4rem;margin:2.5rem 0 1rem}
 .prerender details{border-bottom:1px solid rgba(127,127,127,.25);padding:.75rem 0}
 .prerender summary{font-weight:600;cursor:pointer}
+.prerender img{display:block;max-width:100%;height:auto;border-radius:1rem}
+.prerender table{border-collapse:collapse;width:100%}
+.prerender th,.prerender td{text-align:left;padding:.4rem 1rem .4rem 0;border-bottom:1px solid rgba(127,127,127,.25)}
+.prerender ul.links{columns:14rem;padding-left:1.25rem}
 .prerender footer{margin-top:3rem;font-size:.85rem;opacity:.75}
 </style>`;
+
+const DISCLAIMER = `${SITE_NAME} is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`;
 
 function linkList(pages: PageContent[]): string {
     return pages
@@ -92,12 +124,8 @@ function linkList(pages: PageContent[]): string {
         .join('');
 }
 
-function renderStaticBody(page: PageContent): string {
-    const navPages = ROUTES.filter(
-        (route) => route.path !== '/' && Number(route.priority) >= 0.7,
-    );
-    const footerPages = [PAGES.about, PAGES.privacy, PAGES.terms];
-    const faqs = page.faqs?.length
+function faqHtml(page: PageContent): string {
+    return page.faqs?.length
         ? `<section><h2>Frequently asked questions</h2>${page.faqs
               .map(
                   (faq) =>
@@ -105,18 +133,26 @@ function renderStaticBody(page: PageContent): string {
               )
               .join('')}</section>`
         : '';
+}
 
+function staticShell(main: string): string {
+    const navPages = ROUTES.filter(
+        (route) => route.path !== '/' && Number(route.priority) >= 0.7,
+    );
+    const footerPages = [PAGES.about, PAGES.privacy, PAGES.terms];
     return [
         '<div class="prerender">',
         `<header><nav aria-label="Main"><a href="/"><strong>${SITE_NAME}</strong></a>${linkList(navPages)}</nav></header>`,
-        '<main>',
-        `<h1>${esc(page.h1)}</h1>`,
-        `<p>${esc(page.intro)}</p>`,
-        faqs,
-        '</main>',
-        `<footer><nav aria-label="Footer">${linkList(footerPages)}</nav><p>${SITE_NAME} is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></footer>`,
+        `<main>${main}</main>`,
+        `<footer><nav aria-label="Footer">${linkList(footerPages)}</nav><p>${DISCLAIMER}</p></footer>`,
         '</div>',
     ].join('');
+}
+
+function renderStaticBody(page: PageContent): string {
+    return staticShell(
+        `<h1>${esc(page.h1)}</h1><p>${esc(page.intro)}</p>${faqHtml(page)}`,
+    );
 }
 
 function withAdsenseMeta(html: string): string {
@@ -128,13 +164,23 @@ function withAdsenseMeta(html: string): string {
     );
 }
 
-function renderRouteHtml(page: PageContent): string {
+type HeadOptions = {
+    page: PageContent;
+    image: string;
+    imageAlt: string;
+    smallImage?: boolean;
+};
+
+function renderHtml(
+    base: string,
+    { page, image, imageAlt, smallImage = false }: HeadOptions,
+    body: string,
+): string {
     const url = pageUrl(page);
-    const image = `${OG_IMAGE_BASE}/${page.slug}.png`;
     const title = esc(page.title);
     const description = esc(page.description);
 
-    let html = template;
+    let html = base;
     html = sub(
         html,
         /(<title[^>]*>)[\s\S]*?(<\/title>)/,
@@ -151,11 +197,12 @@ function renderRouteHtml(page: PageContent): string {
         ['property', 'og:title', title],
         ['property', 'og:description', description],
         ['property', 'og:url', url],
-        ['property', 'og:image', image],
-        ['property', 'og:image:alt', esc(`${page.name} on ${SITE_NAME}`)],
+        ['property', 'og:image', esc(image)],
+        ['property', 'og:image:alt', esc(imageAlt)],
+        ['name', 'twitter:card', smallImage ? 'summary' : 'summary_large_image'],
         ['name', 'twitter:title', title],
         ['name', 'twitter:description', description],
-        ['name', 'twitter:image', image],
+        ['name', 'twitter:image', esc(image)],
     ];
     for (const [attr, name, value] of substitutions) {
         html = setMeta(html, attr, name, value);
@@ -170,9 +217,21 @@ function renderRouteHtml(page: PageContent): string {
     html = sub(
         html,
         /<div id="root"><\/div>/,
-        `<div id="root">${renderStaticBody(page)}</div>`,
+        `<div id="root">${body}</div>`,
     );
     return withAdsenseMeta(html);
+}
+
+function renderRouteHtml(page: PageContent): string {
+    return renderHtml(
+        template,
+        {
+            page,
+            image: `${OG_IMAGE_BASE}/${page.slug}.png`,
+            imageAlt: `${page.name} on ${SITE_NAME}`,
+        },
+        renderStaticBody(page),
+    );
 }
 
 // Neutral shell for client-only routes (wishlist, settings) and unknown
@@ -182,6 +241,177 @@ function renderShellHtml(): string {
     html = sub(html, /\s*<link\s+rel="canonical"[^>]*>/, '');
     html = sub(html, /\s*<meta\s+property="og:url"[^>]*>/, '');
     return withAdsenseMeta(html);
+}
+
+// Item pages are written about 16,000 times, so their copy of the template
+// drops comments and indentation. Nothing in index.html depends on either.
+// The OG image size tags describe the 1200x630 page screenshots and do not
+// fit item tiles, so they are dropped too.
+const itemTemplate = sub(
+    template,
+    /\s*<meta property="og:image:type"[^>]*>\s*<meta property="og:image:width"[^>]*>\s*<meta property="og:image:height"[^>]*>/,
+    '',
+)
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\n\s+/g, '\n')
+    .replace(/>\n</g, '><');
+
+function itemLinks(items: ItemKey[]): string {
+    return `<ul class="links">${items
+        .map((item) => `<li><a href="${itemPath(item)}">${esc(item.Name)}</a></li>`)
+        .join('')}</ul>`;
+}
+
+function renderItemBody(entry: ItemEntry, page: ReturnType<typeof itemPage>) {
+    const { facts } = entry;
+    const { item } = facts;
+    const type = ITEM_TYPES[item.ItemType] ?? ITEM_TYPES[1];
+    const parts: string[] = [];
+
+    const crumbs = breadcrumbTrail(page)
+        .map((crumb) => `<a href="${esc(crumb.path)}">${esc(crumb.name)}</a>`)
+        .join(' / ');
+    parts.push(`<nav aria-label="Breadcrumb">${crumbs}</nav>`);
+    parts.push(`<h1>${esc(page.h1)}</h1>`);
+    if (page.image) {
+        parts.push(
+            `<img src="${esc(page.image)}" alt="${esc(item.Name)}" width="360" height="360">`,
+        );
+    }
+    parts.push(`<p>${esc(page.intro)}</p>`);
+
+    const details: [string, string][] = [['Type', esc(type.label)]];
+    if (facts.parent) {
+        details.push([
+            'Chroma for',
+            `<a href="${itemPath(facts.parent)}">${esc(facts.parent.Name)}</a>`,
+        ]);
+    }
+    if (facts.champion) {
+        details.push([
+            'Champion',
+            `<a href="/catalog?champion=${facts.champion.id}">${esc(facts.champion.Name)}</a>`,
+        ]);
+    }
+    if (facts.skinline) {
+        details.push([
+            'Skinline',
+            `<a href="/catalog?skinline=${facts.skinline.id}">${esc(facts.skinline.Name)}</a>`,
+        ]);
+    }
+    if (facts.universe && facts.universe !== facts.skinline?.Name) {
+        details.push(['Universe', esc(facts.universe)]);
+    }
+    const price = usualPrice(facts);
+    if (price !== null) {
+        details.push(['Usual price', `${price.toLocaleString('en-US')} RP`]);
+    }
+    if (item.ItemType === 1) {
+        details.push(['Chromas', String(entry.chromas.length)]);
+    }
+    parts.push(
+        `<dl>${details.map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join('')}</dl>`,
+    );
+
+    const rows = historyRows(facts);
+    parts.push(`<h2>${esc(item.Name)} sale history</h2>`);
+    if (rows.length === 0) {
+        parts.push('<p>No offers recorded yet.</p>');
+    } else {
+        const body = rows
+            .slice(0, STATIC_HISTORY_ROWS)
+            .map((row) => {
+                const where = row.detail
+                    ? `${row.where} (${row.detail})`
+                    : row.where;
+                let cost = 'Sanctum pulls';
+                if (row.price !== null && row.currency) {
+                    cost = `${row.price.toLocaleString('en-US')} ${currencyName(row.currency)}`;
+                    if (row.percentOff !== null) {
+                        cost += `, ${row.percentOff}% off`;
+                    }
+                }
+                return `<tr><td>${formatDateRange(row.start, row.end)}</td><td>${esc(where)}</td><td>${esc(cost)}</td></tr>`;
+            })
+            .join('');
+        parts.push(
+            `<table><thead><tr><th>Dates</th><th>Where</th><th>Price</th></tr></thead><tbody>${body}</tbody></table>`,
+        );
+        if (rows.length > STATIC_HISTORY_ROWS) {
+            parts.push(
+                `<p>${rows.length - STATIC_HISTORY_ROWS} older offers are listed when the page loads.</p>`,
+            );
+        }
+    }
+
+    if (entry.chromas.length > 0) {
+        const heading =
+            item.ItemType === 1
+                ? `${item.Name} chromas`
+                : `Other ${facts.parent?.Name ?? ''} chromas`;
+        parts.push(`<h2>${esc(heading)}</h2>${itemLinks(entry.chromas)}`);
+    }
+    if (entry.championSkins.length > 0 && facts.champion) {
+        parts.push(
+            `<h2>More ${esc(facts.champion.Name)} skins</h2>${itemLinks(entry.championSkins)}`,
+        );
+    }
+    if (entry.skinlineItems.length > 0 && facts.skinline) {
+        parts.push(
+            `<h2>More ${esc(facts.skinline.Name)} skins</h2>${itemLinks(entry.skinlineItems)}`,
+        );
+    }
+    parts.push(faqHtml(page));
+
+    return staticShell(parts.join(''));
+}
+
+function renderItemHtml(entry: ItemEntry) {
+    const page = itemPage(entry.facts);
+    const html = renderHtml(
+        itemTemplate,
+        {
+            page,
+            image: page.image ?? `${OG_IMAGE_BASE}/catalog.png`,
+            imageAlt: page.image
+                ? entry.facts.item.Name
+                : `${PAGES.catalog.name} on ${SITE_NAME}`,
+            smallImage: !!page.image,
+        },
+        renderItemBody(entry, page),
+    );
+    return { path: page.path, html };
+}
+
+async function writeItemPages(): Promise<SitemapEntry[]> {
+    if (process.env.SKIP_ITEM_PAGES === '1') {
+        console.log('item pages skipped because SKIP_ITEM_PAGES=1');
+        return [];
+    }
+    const url = env.VITE_SUPABASE_URL;
+    const key = env.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY;
+    if (!url || !key) {
+        throw new Error(
+            'Item pages need VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY. Set SKIP_ITEM_PAGES=1 to build without them.',
+        );
+    }
+
+    const entries = await loadItemEntries(url, key);
+    const sitemap: SitemapEntry[] = [];
+    let bytes = 0;
+    for (const entry of entries) {
+        const { path, html } = renderItemHtml(entry);
+        const dir = `${distDir}${path.slice(1)}/`;
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(`${dir}index.html`, html);
+        bytes += Buffer.byteLength(html);
+        sitemap.push({ path, lastmod: entry.lastmod });
+    }
+    sitemap.sort((a, b) => a.path.localeCompare(b.path));
+    console.log(
+        `item pages written: ${entries.length} pages, ${(bytes / 1024 / 1024).toFixed(1)} MB`,
+    );
+    return sitemap;
 }
 
 writeFileSync(`${distDir}200.html`, renderShellHtml());
@@ -204,3 +434,16 @@ if (adsenseClient) {
     );
     console.log('ads.txt written');
 }
+
+const today = new Date().toISOString().slice(0, 10);
+const itemSitemap = await writeItemPages();
+writeSitemaps(
+    distDir,
+    ROUTES.map((route) => ({
+        path: route.path,
+        lastmod: today,
+        changefreq: route.changefreq,
+        priority: route.priority,
+    })),
+    itemSitemap,
+);

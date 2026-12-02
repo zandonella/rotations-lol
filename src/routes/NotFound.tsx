@@ -1,26 +1,29 @@
 import { Link } from 'react-router';
-import { LuArrowRight } from 'react-icons/lu';
 import { PRIMARY_NAV, TOOLS_NAV } from '@/lib/site';
+import { useHoldAds } from '@/hooks/useAdHold';
 import { Button } from '@/components/ui/button';
 
 const SUGGESTIONS = [...PRIMARY_NAV.slice(0, 3), ...TOOLS_NAV.slice(0, 3)];
 
 export default function NotFound() {
+    // Item URLs are allowed to show ads, so a missing item has to switch
+    // them off here. AdSense does not allow ads on error pages.
+    useHoldAds();
+
     return (
         <div className="flex flex-col items-center py-16 text-center sm:py-24">
             <title>Page not found | Rotations.lol</title>
             <meta name="robots" content="noindex, follow" />
 
-            <p className="from-primary to-mythic bg-gradient-to-r bg-clip-text text-7xl font-extrabold tracking-tight text-transparent sm:text-8xl">
-                404
+            <p className="text-muted-foreground text-sm font-medium">
+                Error 404
             </p>
-            <h1 className="mt-4 text-3xl font-bold tracking-tight">
-                This page is not in the rotation
+            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+                Page not found
             </h1>
             <p className="text-muted-foreground mt-3 max-w-lg leading-7">
-                The page you are looking for does not exist. It may have moved,
-                or the link may have a typo. These pages are a good place to
-                start.
+                The link may be broken, or the page may have moved. Try one of
+                these pages instead.
             </p>
 
             <ul className="mt-10 grid w-full max-w-3xl gap-3 text-left sm:grid-cols-2 lg:grid-cols-3">
@@ -28,17 +31,16 @@ export default function NotFound() {
                     <li key={link.to}>
                         <Link
                             to={link.to}
-                            className="group border-border bg-card hover:border-primary/40 flex items-center justify-between rounded-xl border px-4 py-3 font-semibold transition-colors"
+                            className="border-border bg-card hover:border-primary/40 block rounded-xl border px-4 py-3 font-semibold transition-colors"
                         >
                             {link.label}
-                            <LuArrowRight className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5" />
                         </Link>
                     </li>
                 ))}
             </ul>
 
             <Button asChild size="lg" className="mt-10">
-                <Link to="/">Back to the home page</Link>
+                <Link to="/">Go to the home page</Link>
             </Button>
         </div>
     );

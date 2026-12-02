@@ -10,6 +10,7 @@ import {
     type AdPlacement,
 } from '@/lib/ads';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useAdsHeld } from '@/hooks/useAdHold';
 
 type AdSlotProps = {
     placement: AdPlacement;
@@ -47,8 +48,9 @@ export default function AdSlot({ placement, className }: AdSlotProps) {
     const slot = getAdSlot(placement);
     const isDesktop = useMediaQuery('(min-width: 768px)');
     const layout = LAYOUT[placement];
+    const held = useAdsHeld();
 
-    if (!adsAllowedOn(pathname)) return null;
+    if (held || !adsAllowedOn(pathname)) return null;
 
     if (!slot) {
         if (!SHOW_AD_PLACEHOLDERS) return null;
@@ -60,8 +62,8 @@ export default function AdSlot({ placement, className }: AdSlotProps) {
                         layout.minHeight,
                     )}
                 >
-                    <span className="font-semibold tracking-wide uppercase">
-                        Ad placement · {placement}
+                    <span className="font-semibold">
+                        Ad placement ({placement})
                     </span>
                     <span>{layout.hint}</span>
                 </div>
@@ -96,7 +98,7 @@ function AdFrame({
             className={cn('w-full', className)}
             data-og-hide
         >
-            <p className="text-muted-foreground/70 mb-1 text-center text-[10px] font-medium tracking-[0.2em] uppercase">
+            <p className="text-muted-foreground/70 mb-1 text-center text-[11px]">
                 Advertisement
             </p>
             {children}

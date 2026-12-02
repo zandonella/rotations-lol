@@ -5,8 +5,6 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "sitemap": "node --experimental-strip-types scripts/generateSitemap.ts",
-    "prebuild": "npm run sitemap",
     "build": "tsc -b && vite build",
     "postbuild": "npm run og-html",
     "og-html": "node --experimental-strip-types scripts/generateRouteHtml.ts",

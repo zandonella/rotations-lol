@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuCalendarClock, LuHistory, LuSparkles } from 'react-icons/lu';
+import { Link } from 'react-router';
+import { LuCalendarClock, LuDices, LuHistory } from 'react-icons/lu';
 import supabase from '../lib/supabase.ts';
 import type { MythicSaleWithItemRecord, sectionType } from '@/lib/types';
 import ItemCard, { ItemGrid, ItemGridSkeleton } from '@/components/itemCard';
 import {
     absoluteUrl,
     calculateTimeUntilEnd,
-    cn,
     formatLocalDateTime,
     formatLocalTime,
-    hasEnded,
     soonestEnd,
 } from '@/lib/utils.ts';
+import { ROTATION_DAYS, nextReset } from '@/lib/schedule';
+import { itemPath } from '@/content/items';
 import { useWishlist } from '@/providers/WishlistContext.tsx';
 import { useNow } from '@/hooks/useNow';
 import { PAGES, pageUrl } from '@/content/pages';
@@ -26,7 +27,6 @@ import {
     CountdownChip,
     EmptyState,
     ErrorNotice,
-    LiveBadge,
     SectionHeader,
 } from '@/components/Section';
 import MEIcon from '@/assets/MEIcon.png';
@@ -39,6 +39,8 @@ type SectionConfig = {
     id: string;
     section: sectionType;
     title: string;
+    // Days between resets. The featured offer has no fixed length.
+    periodDays: number | null;
     schedule: (endsAt: string | null) => string;
 };
 
@@ -47,6 +49,7 @@ const SECTIONS: SectionConfig[] = [
         id: 'featured',
         section: 'FEATURED',
         title: 'Featured',
+        periodDays: null,
         schedule: (endsAt) =>
             endsAt
                 ? `The featured offer stays until ${formatLocalDateTime(endsAt)}.`
@@ -56,6 +59,7 @@ const SECTIONS: SectionConfig[] = [
         id: 'biweekly',
         section: 'BIWEEKLY',
         title: 'Biweekly rotation',
+        periodDays: ROTATION_DAYS.mythicBiweekly,
         schedule: (endsAt) =>
             endsAt
                 ? `Resets every other ${weekday(endsAt)} at ${formatLocalTime(endsAt)}.`
@@ -65,6 +69,7 @@ const SECTIONS: SectionConfig[] = [
         id: 'weekly',
         section: 'WEEKLY',
         title: 'Weekly rotation',
+        periodDays: ROTATION_DAYS.mythicWeekly,
         schedule: (endsAt) =>
             endsAt
                 ? `Resets every ${weekday(endsAt)} at ${formatLocalTime(endsAt)}.`
@@ -74,6 +79,7 @@ const SECTIONS: SectionConfig[] = [
         id: 'daily',
         section: 'DAILY',
         title: 'Daily deals',
+        periodDays: ROTATION_DAYS.mythicDaily,
         schedule: (endsAt) =>
             endsAt
                 ? `Resets every day at ${formatLocalTime(endsAt)}.`
@@ -132,9 +138,20 @@ export default function MythicShop() {
                                 b.CatalogItem.Name,
                             ),
                     );
-                return { ...config, sales, endsAt: soonestEnd(sales) };
+                // Fixed rotations follow their schedule even when the next
+                // rotation has not been picked up yet. Featured offers each
+                // end on their own date, so use the next one still running.
+                const endsAt =
+                    config.periodDays === null
+                        ? soonestEnd(
+                              sales.filter(
+                                  (sale) => Date.parse(sale.SaleEndAt) > now,
+                              ),
+                          )
+                        : nextReset(soonestEnd(sales), config.periodDays, now);
+                return { ...config, sales, endsAt };
             }),
-        [mythicSales],
+        [mythicSales, now],
     );
 
     const visibleSections = sections.filter((s) => s.sales.length > 0);
@@ -238,6 +255,12 @@ export default function MythicShop() {
                                                 name={item.Name}
                                                 itemType={item.ItemType}
                                                 imageUrl={item.ImageURL}
+                                                href={itemPath(item)}
+                                                subtitle={
+                                                    sale.IsBundle
+                                                        ? 'Bundle'
+                                                        : null
+                                                }
                                                 wishlisted={isWishlisted(
                                                     item.ItemID,
                                                 )}
@@ -246,11 +269,6 @@ export default function MythicShop() {
                                                 }
                                                 now={now}
                                                 priority={index === 0 && i < 4}
-                                                badge={
-                                                    sale.IsBundle && (
-                                                        <BundleBadge />
-                                                    )
-                                                }
                                                 sale={{
                                                     price: sale.Price,
                                                     currency: sale.Currency,
@@ -279,11 +297,6 @@ export default function MythicShop() {
 
             <PageHeader
                 page={page}
-                eyebrow={
-                    <LiveBadge>
-                        Updates automatically after every reset
-                    </LiveBadge>
-                }
                 aside={
                     !loading &&
                     visibleSections.length > 0 && (
@@ -310,8 +323,8 @@ export default function MythicShop() {
 
                 <WishlistCta
                     location="mythic"
-                    title="Never miss a Mythic skin again"
-                    body="Most visitors check this page and leave hoping to catch their skin next time. Wishlist it instead, and we will email you the moment it is back in the Mythic Shop."
+                    title="Get an email when a Mythic skin comes back"
+                    body="Add the skins you are waiting for to your wishlist. When one of them returns to the Mythic Shop, we send you an email."
                 />
 
                 <div className="grid gap-4 md:grid-cols-2">
@@ -319,13 +332,13 @@ export default function MythicShop() {
                         to="/mythic/history"
                         icon={<LuHistory className="size-5" />}
                         title="Mythic Shop history"
-                        body="See every past rotation and check when a skin was last in the Mythic Shop."
+                        body="Search past rotations to see when a skin was last in the Mythic Shop."
                     />
                     <CrossLink
                         to="/sanctum-calculator"
-                        icon={<LuSparkles className="size-5" />}
+                        icon={<LuDices className="size-5" />}
                         title="Sanctum rotation and pity calculator"
-                        body="Eyeing an Exalted skin? See the live banners and work out the real RP cost."
+                        body="See the current Sanctum banners and how much RP it takes to reach the guaranteed reward."
                     />
                 </div>
 
@@ -344,7 +357,9 @@ function ResetSummary({
     sections: { id: string; title: string; endsAt: string | null }[];
     now: number;
 }) {
-    const withEnds = sections.filter((s) => s.endsAt);
+    const withEnds = sections.filter(
+        (s): s is typeof s & { endsAt: string } => !!s.endsAt,
+    );
     if (withEnds.length === 0) return null;
 
     return (
@@ -355,16 +370,10 @@ function ResetSummary({
                         {section.title}
                     </dt>
                     <dd
-                        className={cn(
-                            'mt-0.5 text-lg font-bold tabular-nums',
-                            hasEnded(section.endsAt!, now)
-                                ? 'text-muted-foreground'
-                                : 'text-foreground',
-                        )}
+                        className="mt-0.5 text-lg font-bold tabular-nums"
+                        title={formatLocalDateTime(section.endsAt)}
                     >
-                        {hasEnded(section.endsAt!, now)
-                            ? 'Resetting'
-                            : calculateTimeUntilEnd(section.endsAt!, now)}
+                        {calculateTimeUntilEnd(section.endsAt, now)}
                     </dd>
                 </div>
             ))}
@@ -397,7 +406,7 @@ function NextRotation({
                         When is the next Mythic Shop rotation?
                     </span>
                 }
-                subtitle="The Mythic Shop runs on three schedules. Times below are shown in your local time zone and update live."
+                subtitle="The daily, weekly, and biweekly rotations each reset on their own schedule. Times are shown in your time zone."
             />
             <div className="grid gap-3 sm:grid-cols-3">
                 {rows.map((row) => (
@@ -405,20 +414,20 @@ function NextRotation({
                         key={row.id}
                         className="border-border bg-card rounded-xl border p-4"
                     >
-                        <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+                        <p className="text-muted-foreground text-sm font-medium">
                             Next{' '}
                             {row.title.replace(' rotation', '').toLowerCase()}{' '}
                             reset
                         </p>
                         <p className="mt-1 text-2xl font-bold tabular-nums">
-                            {row.endsAt && !hasEnded(row.endsAt, now)
+                            {row.endsAt
                                 ? calculateTimeUntilEnd(row.endsAt, now)
-                                : 'Any minute'}
+                                : 'Not scheduled'}
                         </p>
                         <p className="text-muted-foreground mt-1 text-sm">
                             {row.endsAt
                                 ? formatLocalDateTime(row.endsAt)
-                                : 'Waiting for the next rotation'}
+                                : 'This rotation is not running right now.'}
                         </p>
                     </div>
                 ))}
@@ -440,16 +449,7 @@ function SpotlightCard({
 }) {
     const item = sale.CatalogItem;
     return (
-        <article
-            className={cn(
-                'bg-card relative flex overflow-hidden rounded-2xl border shadow-sm',
-                wishlisted ? 'border-primary/60' : 'border-border',
-            )}
-        >
-            <div
-                aria-hidden
-                className="bg-mythic/20 pointer-events-none absolute -bottom-16 -left-16 size-56 rounded-full blur-3xl"
-            />
+        <article className="border-border bg-card hover:border-mythic/50 relative flex overflow-hidden rounded-2xl border transition-colors">
             <div className="relative aspect-square w-36 shrink-0 sm:w-52">
                 <img
                     src={item.ImageURL}
@@ -464,16 +464,21 @@ function SpotlightCard({
                     itemType={item.ItemType}
                     itemName={item.Name}
                     onToggleWishlist={onToggleWishlist}
-                    className="absolute top-2 right-2"
+                    className="absolute top-2 right-2 z-10"
                 />
             </div>
-            <div className="relative flex min-w-0 flex-col justify-center gap-2 p-4 sm:p-6">
-                <span className="text-mythic text-xs font-bold tracking-[0.18em] uppercase">
-                    {sale.IsBundle ? 'Featured bundle' : 'Featured offer'}
-                </span>
+            <div className="flex min-w-0 flex-col justify-center gap-2 p-4 sm:p-6">
                 <h3 className="text-lg leading-tight font-bold sm:text-2xl">
-                    {item.Name}
+                    <Link
+                        to={itemPath(item)}
+                        className="outline-none after:absolute after:inset-0"
+                    >
+                        {item.Name}
+                    </Link>
                 </h3>
+                {sale.IsBundle && (
+                    <p className="text-muted-foreground text-sm">Bundle</p>
+                )}
                 <p className="text-mythic flex items-center gap-1.5 text-lg font-bold tabular-nums">
                     <img src={MEIcon} alt="Mythic Essence" className="size-5" />
                     {sale.Price.toLocaleString('en-US')}
@@ -485,13 +490,5 @@ function SpotlightCard({
                 />
             </div>
         </article>
-    );
-}
-
-function BundleBadge() {
-    return (
-        <span className="bg-mythic rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase shadow-sm">
-            Bundle
-        </span>
     );
 }

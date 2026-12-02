@@ -1,12 +1,11 @@
 import { Link } from 'react-router';
 import { LuChevronRight } from 'react-icons/lu';
-import { PAGES, type PageContent } from '@/content/pages';
+import type { PageContent } from '@/content/pages';
+import { breadcrumbTrail } from '@/content/structuredData';
 import { cn } from '@/lib/utils';
 
 type PageHeaderProps = {
     page: PageContent;
-    // Small label above the title, for example a live status.
-    eyebrow?: React.ReactNode;
     // Overrides page.intro when the description needs markup.
     description?: React.ReactNode;
     // Right side content on wide screens, such as countdown stats.
@@ -17,7 +16,6 @@ type PageHeaderProps = {
 
 export default function PageHeader({
     page,
-    eyebrow,
     description,
     aside,
     children,
@@ -33,8 +31,7 @@ export default function PageHeader({
             <Breadcrumbs page={page} />
             <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
                 <div className="max-w-3xl">
-                    {eyebrow && <div className="mb-3">{eyebrow}</div>}
-                    <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
+                    <h1 className="text-3xl font-extrabold tracking-tight text-balance sm:text-4xl lg:text-5xl">
                         {page.h1}
                     </h1>
                     <p className="text-muted-foreground mt-4 max-w-2xl text-base leading-7 sm:text-[17px]">
@@ -51,18 +48,10 @@ export default function PageHeader({
 export function Breadcrumbs({ page }: { page: PageContent }) {
     if (page.path === '/') return null;
 
-    const parent = Object.values(PAGES).find(
-        (candidate) =>
-            candidate.path !== '/' &&
-            candidate.path !== page.path &&
-            page.path.startsWith(`${candidate.path}/`),
-    );
-    const trail = [PAGES.home, ...(parent ? [parent] : [])];
-
     return (
         <nav aria-label="Breadcrumb">
             <ol className="text-muted-foreground flex flex-wrap items-center gap-1 text-xs font-medium">
-                {trail.map((crumb) => (
+                {breadcrumbTrail(page).map((crumb) => (
                     <li key={crumb.path} className="flex items-center gap-1">
                         <Link
                             to={crumb.path}

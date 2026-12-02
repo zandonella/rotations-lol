@@ -298,7 +298,7 @@ function MobileMenu() {
 
                 <nav aria-label="Mobile" className="flex flex-col gap-6 p-4">
                     <div>
-                        <p className="text-muted-foreground px-3 pb-2 text-[11px] font-bold tracking-[0.18em] uppercase">
+                        <p className="text-muted-foreground px-3 pb-2 text-xs font-medium">
                             Shop trackers
                         </p>
                         {PRIMARY_NAV.map(({ to, label }) => (
@@ -314,7 +314,7 @@ function MobileMenu() {
                         ))}
                     </div>
                     <div>
-                        <p className="text-muted-foreground px-3 pb-2 text-[11px] font-bold tracking-[0.18em] uppercase">
+                        <p className="text-muted-foreground px-3 pb-2 text-xs font-medium">
                             Tools
                         </p>
                         {TOOLS_NAV.map(({ to, label }) => (

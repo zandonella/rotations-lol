@@ -31,7 +31,7 @@ export default function AnnouncementBanner() {
 
     return (
         <div
-            className="border-border/60 from-mythic/25 via-background/90 to-background/90 border-b bg-gradient-to-r backdrop-blur-xl"
+            className="border-border/60 bg-card border-b"
             data-og-hide
         >
             <div className="page-container flex items-center gap-3 py-2">
@@ -40,19 +40,16 @@ export default function AnnouncementBanner() {
                     aria-hidden
                 />
                 <p className="text-foreground/90 min-w-0 flex-1 text-xs sm:text-sm">
-                    <span className="font-semibold">
-                        Rotations.lol is always improving.
-                    </span>{' '}
-                    Join the{' '}
+                    Found a bug or want a feature? Tell us in the{' '}
                     <a
                         href={DISCORD_URL}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-foreground font-semibold underline underline-offset-2 hover:no-underline"
                     >
-                        Discord
-                    </a>{' '}
-                    to share feedback, report bugs, and request features.
+                        Rotations.lol Discord
+                    </a>
+                    .
                 </p>
                 <button
                     onClick={handleDismiss}

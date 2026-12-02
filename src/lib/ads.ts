@@ -13,6 +13,7 @@
 // Placeholders are always shown in `npm run dev` when no client is set.
 
 import { PAGES, type PageContent } from '@/content/pages';
+import { isItemPath } from '@/content/items';
 
 export type AdPlacement = 'content' | 'rail' | 'footer';
 
@@ -33,6 +34,8 @@ export const SHOW_AD_PLACEHOLDERS =
 
 // Ads only run on real content pages. AdSense does not allow ads on error
 // pages, so unknown URLs (the 404 page) and account settings never get any.
+// Item pages are allowed, and they hold ads back with holdAds() while the
+// item is loading or when it does not exist.
 const AD_PATHS = new Set(
     Object.values(PAGES as Record<string, PageContent>)
         .map((page) => page.path)
@@ -42,7 +45,38 @@ const AD_PATHS = new Set(
 export function adsAllowedOn(pathname: string) {
     const normalized =
         pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-    return AD_PATHS.has(normalized);
+    return AD_PATHS.has(normalized) || isItemPath(normalized);
+}
+
+let holds = 0;
+const holdListeners = new Set<() => void>();
+
+function notifyHoldListeners() {
+    holdListeners.forEach((listener) => listener());
+}
+
+// Hides every ad slot until the returned release function is called.
+export function holdAds() {
+    holds += 1;
+    notifyHoldListeners();
+    let released = false;
+    return () => {
+        if (released) return;
+        released = true;
+        holds -= 1;
+        notifyHoldListeners();
+    };
+}
+
+export function adsHeld() {
+    return holds > 0;
+}
+
+export function subscribeToAdHolds(listener: () => void) {
+    holdListeners.add(listener);
+    return () => {
+        holdListeners.delete(listener);
+    };
 }
 
 export function getAdSlot(placement: AdPlacement) {

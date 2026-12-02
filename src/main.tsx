@@ -10,6 +10,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import NavLayout from './layouts/NavLayout.tsx';
 import ProtectedRoute from './layouts/ProtectedRoute.tsx';
 import ScrollToTop from './lib/ScrollToTop.tsx';
+import { ITEM_TYPE_PATHS } from './content/items.ts';
 // The highest traffic pages are bundled up front. Everything else loads on
 // demand so the Mythic Shop page ships as little JavaScript as possible.
 import Home from './routes/home.tsx';
@@ -26,6 +27,7 @@ const About = lazy(() => import('./routes/about.tsx'));
 const Privacy = lazy(() => import('./routes/privacy.tsx'));
 const Terms = lazy(() => import('./routes/terms.tsx'));
 const Settings = lazy(() => import('./routes/settings.tsx'));
+const ItemPage = lazy(() => import('./routes/ItemPage.tsx'));
 const NotFound = lazy(() => import('./routes/NotFound.tsx'));
 
 // index.html ships static SEO tags for crawlers that do not run JavaScript.
@@ -103,6 +105,15 @@ createRoot(document.getElementById('root')!).render(
                                             element={<Settings />}
                                         />
                                     </Route>
+                                    {/* One page per catalog item, such as
+                                    /skins/star-guardian-ahri-103015. */}
+                                    {ITEM_TYPE_PATHS.map((typePath) => (
+                                        <Route
+                                            key={typePath}
+                                            path={`/${typePath}/:slug`}
+                                            element={<ItemPage />}
+                                        />
+                                    ))}
                                     {Object.entries(REDIRECTS).map(
                                         ([from, to]) => (
                                             <Route

@@ -324,7 +324,7 @@ function ModalHeader({ mode }: { mode: ModalMode }) {
     }[mode];
 
     return (
-        <DialogHeader className="hero-glow border-border border-b px-6 pt-6 pb-5 text-left">
+        <DialogHeader className="border-border border-b px-6 pt-6 pb-5 text-left">
             <DialogTitle className="text-xl font-bold tracking-tight">
                 {copy.title}
             </DialogTitle>
@@ -445,7 +445,7 @@ function CheckInbox({
     onSignIn: () => void;
 }) {
     return (
-        <div className="hero-glow flex flex-col items-center gap-4 px-6 py-10 text-center">
+        <div className="flex flex-col items-center gap-4 px-6 py-10 text-center">
             <span className="bg-success/15 text-success flex size-14 items-center justify-center rounded-full">
                 <LuMailCheck className="size-7" aria-hidden />
             </span>

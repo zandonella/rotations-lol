@@ -24,7 +24,7 @@ export const TOOLS_NAV: NavItem[] = [
     {
         to: '/mythic/history',
         label: 'Mythic Shop History',
-        description: 'Every past rotation, searchable by skin.',
+        description: 'Recorded rotations, searchable by skin.',
     },
     {
         to: '/sanctum-calculator',
@@ -33,12 +33,12 @@ export const TOOLS_NAV: NavItem[] = [
     },
     {
         to: '/your-shop',
-        label: 'Your Shop Dates',
-        description: 'Live status and the next expected Your Shop.',
+        label: 'Your Shop Status',
+        description: 'Whether Your Shop is live right now.',
     },
     {
         to: '/leaderboard',
         label: 'Most Wishlisted',
-        description: 'The 20 skins players want most.',
+        description: 'The 50 skins players want most.',
     },
 ];

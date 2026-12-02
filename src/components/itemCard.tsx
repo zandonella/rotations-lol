@@ -1,8 +1,6 @@
-import { LuTimer } from 'react-icons/lu';
+import { Link } from 'react-router';
 import { calculateTimeUntilEnd, cn, hasEnded } from '@/lib/utils';
-import RPIcon from '@/assets/RPIcon.png';
-import MEIcon from '@/assets/MEIcon.png';
-import BEIcon from '@/assets/BEIcon.png';
+import { currencyDisplay } from '@/lib/currency';
 import WishlistButton from '@/components/WishlistButton';
 
 export type ItemCardSale = {
@@ -11,67 +9,62 @@ export type ItemCardSale = {
     normalPrice?: number;
     currency: string;
     percentOff?: number;
+    // Where the offer is, used for the label on highlighted cards.
+    source?: 'sale' | 'mythic';
 };
 
 interface ItemCardProps {
     name: string;
     itemType?: number;
     imageUrl: string;
-    skinline?: string | null;
+    // Small line under the name, usually the skinline.
+    subtitle?: string | null;
+    // The item's own page. The whole card links there.
+    href?: string;
     wishlisted: boolean;
     onToggleWishlist: () => void;
     sale?: ItemCardSale;
+    // Marks the card as on sale. Use it on pages that mix items that are on
+    // sale with items that are not, such as the catalog and the wishlist.
+    highlightSale?: boolean;
     // Current time from useNow(), so countdowns stay live.
     now?: number;
-    // Extra label in the top left corner, for example a leaderboard rank.
-    badge?: React.ReactNode;
+    // Extra row at the bottom of the card, for example a wishlist count.
+    footer?: React.ReactNode;
     // Load the image eagerly for cards in the first visible row.
     priority?: boolean;
     className?: string;
 }
 
-const ITEM_TYPE_LABELS: Record<number, string> = {
-    2: 'Chroma',
-    3: 'Emote',
-    4: 'Icon',
-    5: 'Finisher',
-    6: 'Ward',
-    7: 'Title',
-};
-
-const CURRENCIES: Record<
-    string,
-    { icon: string; label: string; text: string }
-> = {
-    RP: { icon: RPIcon, label: 'RP', text: 'text-highlight' },
-    ME: { icon: MEIcon, label: 'Mythic Essence', text: 'text-mythic' },
-    IP: { icon: BEIcon, label: 'Blue Essence', text: 'text-essence' },
-};
-
 export default function ItemCard({
     name,
     imageUrl,
-    skinline,
+    subtitle,
+    href,
     wishlisted,
     onToggleWishlist,
     sale,
+    highlightSale = false,
     now,
-    badge,
+    footer,
     priority = false,
     className,
     itemType,
 }: ItemCardProps) {
-    const currency = CURRENCIES[sale?.currency ?? 'RP'] ?? CURRENCIES.RP;
-    const typeLabel = itemType ? ITEM_TYPE_LABELS[itemType] : undefined;
+    const currency = currencyDisplay(sale?.currency);
     const showNormalPrice =
-        sale?.normalPrice !== undefined && sale.normalPrice !== sale.price;
+        sale?.normalPrice !== undefined && sale.normalPrice > sale.price;
+    const highlighted = highlightSale && !!sale;
+    const mythic = sale?.source === 'mythic' || sale?.currency === 'ME';
 
     return (
         <article
             className={cn(
-                'group bg-card relative flex min-w-0 flex-col overflow-hidden rounded-xl border shadow-xs transition duration-300 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none',
-                wishlisted
-                    ? 'border-primary/60 ring-primary/30 ring-1'
+                'group bg-card relative flex min-w-0 flex-col overflow-hidden rounded-xl border transition-colors has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50',
+                highlighted
+                    ? mythic
+                        ? 'border-mythic/70 ring-mythic/40 ring-1'
+                        : 'border-primary/80 ring-primary/40 ring-1'
                     : 'border-border hover:border-primary/40',
                 className,
             )}
@@ -85,83 +78,87 @@ export default function ItemCard({
                     loading={priority ? 'eager' : 'lazy'}
                     fetchPriority={priority ? 'high' : 'auto'}
                     decoding="async"
-                    className="size-full object-cover transition duration-500 group-hover:scale-[1.04] motion-reduce:transform-none"
+                    className="size-full object-cover transition duration-500 group-hover:scale-[1.03] motion-reduce:transform-none"
                 />
-
-                {sale?.endsAt && (
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/75 to-transparent" />
-                )}
-
-                <div className="absolute top-2 left-2 flex flex-col items-start gap-1">
-                    {badge}
-                    {!!sale?.percentOff && (
-                        <span className="bg-primary text-primary-foreground rounded-md px-1.5 py-0.5 text-xs font-extrabold tabular-nums shadow-sm">
-                            -{sale.percentOff}%
-                        </span>
-                    )}
-                </div>
-
                 <WishlistButton
                     wishlisted={wishlisted}
                     itemType={itemType}
                     itemName={name}
                     onToggleWishlist={onToggleWishlist}
-                    className="absolute top-2 right-2"
+                    className="absolute top-2 right-2 z-10"
                 />
-
-                {sale?.endsAt && (
-                    <span
-                        className="absolute bottom-2 left-2 flex items-center gap-1 text-[11px] font-semibold text-white tabular-nums drop-shadow"
-                        title={`Ends ${new Date(sale.endsAt).toLocaleString()}`}
-                    >
-                        <LuTimer className="size-3.5" aria-hidden />
-                        {hasEnded(sale.endsAt, now)
-                            ? 'Ended'
-                            : calculateTimeUntilEnd(sale.endsAt, now)}
-                    </span>
-                )}
             </div>
 
             <div className="flex flex-1 flex-col gap-0.5 p-3">
+                {highlighted && (
+                    <p
+                        className={cn(
+                            'mb-1 text-xs font-semibold',
+                            mythic ? 'text-mythic' : 'text-highlight',
+                        )}
+                    >
+                        {mythic ? 'In the Mythic Shop now' : 'On sale now'}
+                    </p>
+                )}
                 <h3 className="line-clamp-2 text-sm leading-snug font-semibold">
-                    {name}
+                    {href ? (
+                        <Link
+                            to={href}
+                            className="outline-none after:absolute after:inset-0"
+                        >
+                            {name}
+                        </Link>
+                    ) : (
+                        name
+                    )}
                 </h3>
-                {(skinline || typeLabel) && (
-                    <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
-                        {typeLabel && (
-                            <span className="bg-muted shrink-0 rounded px-1.5 py-px text-[10px] font-semibold tracking-wide uppercase">
-                                {typeLabel}
-                            </span>
-                        )}
-                        {skinline && (
-                            <span className="truncate">{skinline}</span>
-                        )}
+                {subtitle && (
+                    <p className="text-muted-foreground truncate text-xs">
+                        {subtitle}
                     </p>
                 )}
                 {sale && (
-                    <div className="mt-auto flex items-center gap-1.5 pt-2">
-                        <img
-                            src={currency.icon}
-                            alt={currency.label}
-                            width={16}
-                            height={16}
-                            className="size-4"
-                        />
-                        <span
-                            className={cn(
-                                'text-sm font-bold tabular-nums',
-                                currency.text,
-                            )}
-                        >
-                            {sale.price.toLocaleString('en-US')}
-                        </span>
-                        {showNormalPrice && (
-                            <span className="text-muted-foreground text-xs tabular-nums line-through">
-                                {sale.normalPrice?.toLocaleString('en-US')}
+                    <div className="mt-auto pt-2">
+                        <div className="flex items-center gap-1.5">
+                            <img
+                                src={currency.icon}
+                                alt={currency.label}
+                                width={16}
+                                height={16}
+                                className="size-4"
+                            />
+                            <span
+                                className={cn(
+                                    'text-sm font-bold tabular-nums',
+                                    currency.text,
+                                )}
+                            >
+                                {sale.price.toLocaleString('en-US')}
                             </span>
+                            {showNormalPrice && (
+                                <span className="text-muted-foreground text-xs tabular-nums line-through">
+                                    {sale.normalPrice?.toLocaleString('en-US')}
+                                </span>
+                            )}
+                            {!!sale.percentOff && (
+                                <span className="bg-primary text-primary-foreground ml-auto rounded px-1.5 py-px text-xs font-bold tabular-nums">
+                                    -{sale.percentOff}%
+                                </span>
+                            )}
+                        </div>
+                        {sale.endsAt && (
+                            <p
+                                className="text-muted-foreground mt-1 text-xs tabular-nums"
+                                title={new Date(sale.endsAt).toLocaleString()}
+                            >
+                                {hasEnded(sale.endsAt, now)
+                                    ? 'Ended'
+                                    : `Ends in ${calculateTimeUntilEnd(sale.endsAt, now)}`}
+                            </p>
                         )}
                     </div>
                 )}
+                {footer && <div className="mt-auto pt-2">{footer}</div>}
             </div>
         </article>
     );

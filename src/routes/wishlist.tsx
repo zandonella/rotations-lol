@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
-import { LuBell, LuHeart, LuSettings } from 'react-icons/lu';
+import { LuBell, LuHeart, LuMail } from 'react-icons/lu';
 import { useWishlist } from '@/providers/WishlistContext';
 import { useAuth } from '@/providers/AuthContext';
 import { useAuthModal } from '@/providers/AuthModalContext';
@@ -9,13 +9,14 @@ import { useNow } from '@/hooks/useNow';
 import type { WishlistWithItemRecord } from '@/lib/types';
 import { track } from '@/lib/umami';
 import { cn } from '@/lib/utils';
+import { itemPath } from '@/content/items';
 import { PAGES } from '@/content/pages';
 import Seo from '@/components/Seo';
 import PageHeader from '@/components/PageHeader';
 import ItemCard, { ItemGrid, ItemGridSkeleton } from '@/components/itemCard';
 import AdSlot from '@/components/AdSlot';
 import { SupportCard } from '@/components/Support';
-import { EmptyState, LiveDot, SectionHeader } from '@/components/Section';
+import { EmptyState, SectionHeader } from '@/components/Section';
 import { Button } from '@/components/ui/button';
 
 const page = PAGES.wishlist;
@@ -79,11 +80,13 @@ export default function Wishlist() {
                         name={entry.CatalogItem.Name}
                         itemType={entry.CatalogItem.ItemType}
                         imageUrl={entry.CatalogItem.ImageURL}
-                        skinline={entry.CatalogItem.Skinline?.Name}
+                        href={itemPath(entry.CatalogItem)}
+                        subtitle={entry.CatalogItem.Skinline?.Name}
                         now={now}
                         sale={
                             showSale ? findSale(entry.CatalogItem) : undefined
                         }
+                        highlightSale
                         wishlisted
                         onToggleWishlist={() =>
                             toggleWishlist(entry.ItemID, entry.CatalogItem.Name)
@@ -98,13 +101,9 @@ export default function Wishlist() {
                 {onSale.length > 0 && (
                     <section className="flex flex-col gap-5">
                         <SectionHeader
-                            title={
-                                <span className="flex items-center gap-2.5">
-                                    <LiveDot /> On sale right now
-                                </span>
-                            }
+                            title="On sale right now"
                             count={onSale.length}
-                            subtitle="These wishlisted items are in the current skin sale or the Mythic Shop. Grab them before the rotation ends."
+                            subtitle="These items from your wishlist are in the current skin sale or the Mythic Shop. Each card shows the price and when the offer ends."
                         />
                         {renderCards(onSale, true)}
                     </section>
@@ -114,7 +113,7 @@ export default function Wishlist() {
                     <SectionHeader
                         title="Waiting for a sale"
                         count={waiting.length}
-                        subtitle="We check every rotation and email you as soon as one of these appears."
+                        subtitle="We email you when one of these shows up in a skin sale or the Mythic Shop."
                     />
                     {waiting.length > 0 ? (
                         renderCards(waiting, false)
@@ -138,17 +137,19 @@ export default function Wishlist() {
             <div className="pt-8">{content}</div>
             <div className="mt-16 flex flex-col gap-16">
                 {session && (
-                    <p className="text-muted-foreground flex items-center gap-2 text-sm">
-                        <LuSettings className="size-4" aria-hidden />
-                        Alerts go to {session.user.email}. You can manage your
-                        account on the{' '}
-                        <Link
-                            to="/settings"
-                            className="text-highlight font-semibold hover:underline"
-                        >
-                            settings page
-                        </Link>
-                        .
+                    <p className="text-muted-foreground flex items-start gap-2 text-sm leading-6">
+                        <LuMail className="mt-1 size-4 shrink-0" aria-hidden />
+                        <span>
+                            Sale alerts are sent to {session.user.email}. You
+                            can change your password or delete your account in{' '}
+                            <Link
+                                to="/settings"
+                                className="text-highlight font-semibold hover:underline"
+                            >
+                                settings
+                            </Link>
+                            .
+                        </span>
                     </p>
                 )}
                 <SupportCard location="wishlist" />

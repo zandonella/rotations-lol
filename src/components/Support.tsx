@@ -1,5 +1,4 @@
 import { SiKofi } from 'react-icons/si';
-import { LuHeart } from 'react-icons/lu';
 import { FaDiscord } from 'react-icons/fa6';
 import { DISCORD_URL, KOFI_URL } from '@/lib/site';
 import { track } from '@/lib/umami';
@@ -28,7 +27,7 @@ export function KofiLink({
             className={cn(
                 'focus-visible:ring-ring/50 inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-semibold whitespace-nowrap transition-all outline-none focus-visible:ring-[3px]',
                 variant === 'solid' &&
-                    'bg-kofi hover:bg-kofi/90 h-10 px-4 text-white shadow-sm hover:-translate-y-px',
+                    'bg-kofi hover:bg-kofi/90 h-10 px-4 text-white shadow-sm',
                 variant === 'ghost' &&
                     'text-foreground/80 hover:text-foreground hover:bg-accent h-9 px-3',
                 variant === 'compact' &&
@@ -60,29 +59,21 @@ export function SupportCard({
     return (
         <section
             className={cn(
-                'border-border bg-card relative w-full overflow-hidden rounded-2xl border p-6 sm:p-8',
+                'border-border bg-card w-full rounded-2xl border p-6 sm:p-8',
                 className,
             )}
             data-og-hide
         >
-            <div
-                aria-hidden
-                className="bg-kofi/15 pointer-events-none absolute -top-24 -right-24 size-64 rounded-full blur-3xl"
-            />
-            <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
                 <div className="max-w-xl">
-                    <p className="text-kofi flex items-center gap-2 text-xs font-bold tracking-[0.2em] uppercase">
-                        <LuHeart className="size-3.5" aria-hidden />
-                        Support Rotations.lol
-                    </p>
-                    <h2 className="mt-2 text-2xl font-bold tracking-tight text-balance">
-                        Enjoying the site? Help keep it running.
+                    <h2 className="text-2xl font-bold tracking-tight text-balance">
+                        Help keep Rotations.lol free
                     </h2>
                     <p className="text-muted-foreground mt-2 text-sm leading-6">
-                        Rotations.lol is built and maintained by one person and
-                        stays free for everyone. If it saved you a trip to the
-                        client or caught a skin you wanted, a coffee on Ko-fi
-                        helps cover servers and new features.
+                        Rotations.lol is built and run by one person. If it
+                        saved you a trip to the client or caught a skin you
+                        wanted, a tip on Ko-fi helps cover hosting and new
+                        features.
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-3">

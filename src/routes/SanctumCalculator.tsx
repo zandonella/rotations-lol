@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuCalendarDays, LuSparkles } from 'react-icons/lu';
+import { LuCalendarDays, LuDices, LuGem } from 'react-icons/lu';
 import SanctumBannerCard from '@/components/SanctumBannerCard';
 import RPIcon from '@/assets/RPIcon.png';
 import supabase from '@/lib/supabase';
@@ -205,7 +205,7 @@ export default function SanctumCalculator() {
     } else if (sortedSales.length === 0) {
         banners = (
             <EmptyState
-                icon={<LuSparkles className="size-6" />}
+                icon={<LuDices className="size-6" />}
                 title="No Sanctum banners are live right now"
             >
                 <p>
@@ -474,7 +474,7 @@ export default function SanctumCalculator() {
                 <div className="grid gap-4 md:grid-cols-2">
                     <CrossLink
                         to="/mythic"
-                        icon={<LuSparkles className="size-5" />}
+                        icon={<LuGem className="size-5" />}
                         title="Today’s Mythic Shop"
                         body="Prefer a guaranteed price? See what is in the Mythic Shop rotation right now."
                     />
@@ -482,7 +482,7 @@ export default function SanctumCalculator() {
                         to="/your-shop"
                         icon={<LuCalendarDays className="size-5" />}
                         title="When is the next Your Shop?"
-                        body="See the live Your Shop status and our estimate for the next personalized sale."
+                        body="Check whether Your Shop is live and when the last one ran."
                     />
                 </div>
 

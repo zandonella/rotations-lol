@@ -12,6 +12,9 @@ import {
     hasActiveFilters,
 } from '@/lib/catalog';
 import { useWishlist } from '@/providers/WishlistContext';
+import { useActiveSales } from '@/hooks/useActiveSales';
+import { useNow } from '@/hooks/useNow';
+import { itemPath } from '@/content/items';
 import { PAGES } from '@/content/pages';
 import Seo from '@/components/Seo';
 import PageHeader from '@/components/PageHeader';
@@ -47,6 +50,8 @@ export default function Catalog() {
     const firstRender = useRef(true);
 
     const { isWishlisted, toggleWishlist } = useWishlist();
+    const { findSale } = useActiveSales();
+    const now = useNow();
 
     function navigate(next: CatalogFilters, nextPage = 1) {
         setSearchParams(filtersToParams(next, nextPage), {
@@ -186,7 +191,11 @@ export default function Catalog() {
                             name={item.Name}
                             itemType={item.ItemType}
                             imageUrl={item.ImageURL}
-                            skinline={item.Skinline?.Name}
+                            href={itemPath(item)}
+                            subtitle={item.Skinline?.Name}
+                            sale={findSale(item)}
+                            highlightSale
+                            now={now}
                             priority={index < 5}
                             wishlisted={isWishlisted(item.ItemID)}
                             onToggleWishlist={() =>

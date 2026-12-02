@@ -3,6 +3,7 @@ import { LuHeart, LuTrophy } from 'react-icons/lu';
 import supabase from '@/lib/supabase';
 import type { CatalogItemRecord, TopWishlistedRecord } from '@/lib/types';
 import { absoluteUrl, cn } from '@/lib/utils';
+import { itemPath } from '@/content/items';
 import { useWishlist } from '@/providers/WishlistContext';
 import { useActiveSales } from '@/hooks/useActiveSales';
 import { useNow } from '@/hooks/useNow';
@@ -17,6 +18,7 @@ import { SupportCard } from '@/components/Support';
 import { EmptyState, ErrorNotice, SectionHeader } from '@/components/Section';
 
 const page = PAGES.leaderboard;
+const LEADERBOARD_SIZE = 50;
 
 type LeaderboardEntry = {
     rank: number;
@@ -25,9 +27,9 @@ type LeaderboardEntry = {
 };
 
 const RANK_STYLES: Record<number, string> = {
-    1: 'bg-amber-400 text-amber-950',
-    2: 'bg-slate-300 text-slate-900',
-    3: 'bg-orange-400 text-orange-950',
+    1: 'text-amber-500 dark:text-amber-400',
+    2: 'text-slate-500 dark:text-slate-300',
+    3: 'text-orange-600 dark:text-orange-400',
 };
 
 export default function Leaderboard() {
@@ -48,7 +50,7 @@ export default function Leaderboard() {
         async function fetchLeaderboard() {
             const { data: topItems, error: rpcError } = await supabase.rpc(
                 'get_top_wishlisted_items',
-                { limit_count: 20 },
+                { limit_count: LEADERBOARD_SIZE },
             );
 
             if (rpcError || !topItems) {
@@ -157,10 +159,12 @@ export default function Leaderboard() {
                         name={entry.item.Name}
                         itemType={entry.item.ItemType}
                         imageUrl={entry.item.ImageURL}
-                        skinline={entry.item.Skinline?.Name}
+                        href={itemPath(entry.item)}
+                        subtitle={entry.item.Skinline?.Name}
                         priority={index < 5}
                         now={now}
                         sale={findSale(entry.item)}
+                        highlightSale
                         wishlisted={isWishlisted(entry.item.ItemID)}
                         onToggleWishlist={() =>
                             toggleWishlist(
@@ -169,30 +173,32 @@ export default function Leaderboard() {
                                 entry.item.ItemType <= 6,
                             )
                         }
-                        badge={
-                            <>
+                        footer={
+                            <div className="border-border flex items-center justify-between gap-2 border-t pt-2.5">
                                 <span
                                     className={cn(
-                                        'rounded-md px-2 py-0.5 text-sm font-extrabold tabular-nums shadow-sm',
+                                        'text-lg font-extrabold tabular-nums',
                                         RANK_STYLES[entry.rank] ??
-                                            'bg-background/90 text-foreground',
+                                            'text-muted-foreground',
                                     )}
                                 >
                                     #{entry.rank}
                                 </span>
-                                <span
-                                    className="bg-background/90 text-foreground flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums shadow-sm"
-                                    title={`${entry.wishlistCount} players have this on their wishlist`}
-                                >
+                                <span className="flex items-center gap-1.5 text-sm font-semibold tabular-nums">
                                     <LuHeart
-                                        className="size-3 fill-current text-rose-500"
+                                        className="size-4 fill-current text-rose-500"
                                         aria-hidden
                                     />
                                     {entry.wishlistCount.toLocaleString(
                                         'en-US',
-                                    )}
+                                    )}{' '}
+                                    <span className="text-muted-foreground font-normal">
+                                        {entry.wishlistCount === 1
+                                            ? 'wishlist'
+                                            : 'wishlists'}
+                                    </span>
                                 </span>
-                            </>
+                            </div>
                         }
                     />
                 ))}
@@ -211,7 +217,7 @@ export default function Leaderboard() {
                         <dl className="border-border bg-card grid grid-cols-2 gap-px overflow-hidden rounded-xl border">
                             <div className="bg-card px-5 py-4">
                                 <dt className="text-muted-foreground text-xs">
-                                    Top pick wishlists
+                                    Wishlists for the top skin
                                 </dt>
                                 <dd className="text-2xl font-bold tabular-nums">
                                     {entries[0].wishlistCount.toLocaleString(
@@ -232,7 +238,10 @@ export default function Leaderboard() {
                 }
             />
 
-            <section aria-label="Top 20 most wishlisted skins" className="pt-8">
+            <section
+                aria-label={`Top ${LEADERBOARD_SIZE} most wishlisted skins`}
+                className="pt-8"
+            >
                 {content}
             </section>
 
@@ -246,30 +255,28 @@ export default function Leaderboard() {
                             Every skin, chroma, and cosmetic in the
                             Rotations.lol catalog can be wishlisted, and this
                             leaderboard counts how many players currently have
-                            each item on their wishlist. The top 20 most wanted
-                            items are ranked by live counts, so the order shifts
-                            as the community’s taste changes.
+                            each item on their wishlist. The 50 items with the
+                            most wishlists are ranked here, and the order
+                            changes as players add and remove items.
                         </p>
                         <p>
                             Ownership and play rate stats measure what players
-                            already have. Wishlist counts measure demand
-                            instead, which makes this list a good preview of the
-                            skins players will rush to buy the next time they
-                            are discounted.
+                            already have. Wishlist counts show what players
+                            want to buy, so this list is a good guide to the
+                            skins that sell fastest when they are discounted.
                         </p>
                         <p>
                             When a ranked item is in the current skin sale or
-                            the Mythic Shop, its card shows the live price and
-                            how long the offer lasts, so you can buy it before
-                            the rotation ends.
+                            the Mythic Shop, its card is highlighted and shows
+                            the price and how long the offer lasts.
                         </p>
                     </div>
                 </section>
 
                 <WishlistCta
                     location="leaderboard"
-                    title="Want a skin on this list?"
-                    body="Wishlist the skins you are waiting for and they count toward the leaderboard. You also get an email the moment they appear in a sale or the Mythic Shop."
+                    title="Waiting for one of these skins?"
+                    body="Add it to your wishlist and it counts toward this leaderboard. You also get an email when it shows up in a skin sale or the Mythic Shop."
                 />
                 <SupportCard location="leaderboard" />
                 <FAQSection

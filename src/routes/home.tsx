@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import {
-    LuArrowRight,
     LuBell,
     LuCalculator,
     LuCalendarDays,
-    LuCheck,
     LuHeart,
     LuHistory,
     LuSearch,
@@ -22,20 +20,22 @@ import type {
     SanctumSaleWithItemRecord,
     YourShopSaleRecord,
 } from '@/lib/types';
-import { calculateTimeUntilEnd, cn, hasEnded, soonestEnd } from '@/lib/utils';
+import { calculateTimeUntilEnd, cn, soonestEnd } from '@/lib/utils';
+import { RIOT_TIME_ZONE, ROTATION_DAYS, nextReset } from '@/lib/schedule';
 import { track } from '@/lib/umami';
 import { useNow } from '@/hooks/useNow';
 import { PAGES } from '@/content/pages';
+import { itemPath } from '@/content/items';
 import Seo from '@/components/Seo';
 import AdSlot from '@/components/AdSlot';
 import { FAQSection } from '@/components/FAQAccordion';
 import { SupportCard } from '@/components/Support';
-import { LiveDot } from '@/components/Section';
 import RPIcon from '@/assets/RPIcon.png';
 import MEIcon from '@/assets/MEIcon.png';
 
 const page = PAGES.home;
 const CATALOG_COUNT = '16,000+';
+const LEADERBOARD_SIZE = 50;
 
 type HomeSnapshot = {
     sales: CatalogSaleWithItemRecord[];
@@ -43,6 +43,32 @@ type HomeSnapshot = {
     sanctum: SanctumSaleWithItemRecord[];
     yourShop: YourShopSaleRecord | null;
 };
+
+// Average discount across every weekly skin sale on record. Limited sales are
+// left out because most of them are time limited offers at full price.
+async function fetchAverageSkinDiscount(): Promise<number | null> {
+    const pageSize = 1000;
+    let total = 0;
+    let count = 0;
+    for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+            .from('CatalogSale')
+            .select('PercentOff')
+            .eq('Currency', 'RP')
+            .eq('ItemType', 1)
+            .eq('Limited', false)
+            .gt('PercentOff', 0)
+            .order('SaleID', { ascending: true })
+            .range(from, from + pageSize - 1);
+        if (error) return null;
+        for (const row of data ?? []) {
+            total += row.PercentOff;
+            count += 1;
+        }
+        if (!data || data.length < pageSize) break;
+    }
+    return count > 0 ? Math.round(total / count) : null;
+}
 
 export default function Home() {
     const now = useNow();
@@ -54,6 +80,9 @@ export default function Home() {
     });
     const [loading, setLoading] = useState(true);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
+    const [averageDiscount, setAverageDiscount] = useState<
+        number | null | undefined
+    >(undefined);
 
     useEffect(() => {
         async function fetchHomeSnapshot() {
@@ -81,7 +110,7 @@ export default function Home() {
 
             if (salesResult.error || mythicResult.error) {
                 setErrorMsg(
-                    'Live shop data is taking a break. You can still browse the catalog and set up alerts.',
+                    'The live shop data did not load. Refresh the page to try again.',
                 );
             }
 
@@ -97,12 +126,19 @@ export default function Home() {
             setLoading(false);
         }
 
+        async function fetchStats() {
+            setAverageDiscount(await fetchAverageSkinDiscount());
+        }
+
         fetchHomeSnapshot();
+        fetchStats();
     }, []);
 
     const live = useMemo(() => {
         const weeklySkins = snapshot.sales
-            .filter((sale) => sale.CatalogItem.ItemType === 1)
+            .filter(
+                (sale) => sale.CatalogItem.ItemType === 1 && !sale.Limited,
+            )
             .sort((a, b) => b.PercentOff - a.PercentOff);
         const mythicSkins = [...snapshot.mythic].sort((a, b) => {
             const rank = { FEATURED: 0, BIWEEKLY: 1, WEEKLY: 2, DAILY: 3 };
@@ -118,13 +154,19 @@ export default function Home() {
         return {
             weeklySkins,
             mythicSkins,
-            salesEnd: soonestEnd(
-                snapshot.sales.filter((sale) => !sale.Limited),
+            salesReset: nextReset(
+                soonestEnd(weeklySkins),
+                ROTATION_DAYS.skinSale,
+                now,
+                RIOT_TIME_ZONE,
             ),
-            mythicDailyEnd: soonestEnd(
-                snapshot.mythic.filter((sale) => sale.Section === 'DAILY'),
+            mythicReset: nextReset(
+                soonestEnd(
+                    snapshot.mythic.filter((sale) => sale.Section === 'DAILY'),
+                ),
+                ROTATION_DAYS.mythicDaily,
+                now,
             ),
-            bestDiscount: weeklySkins[0]?.PercentOff ?? 0,
             yourShopLive,
             yourShopEnd: yourShopLive ? yourShop!.SaleEndAt : null,
         };
@@ -145,24 +187,12 @@ export default function Home() {
                     aria-labelledby="live-now"
                     className="flex flex-col gap-6"
                 >
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <p className="text-success flex items-center gap-2 text-xs font-bold tracking-[0.2em] uppercase">
-                                <LiveDot /> Live right now
-                            </p>
-                            <h2
-                                id="live-now"
-                                className="mt-2 text-3xl font-bold tracking-tight"
-                            >
-                                What is in the LoL shop today
-                            </h2>
-                        </div>
-                        <p className="text-muted-foreground max-w-md text-sm leading-6">
-                            Pulled straight from the League client and refreshed
-                            after every reset, so you never have to open the
-                            store to check.
-                        </p>
-                    </div>
+                    <h2
+                        id="live-now"
+                        className="text-3xl font-bold tracking-tight"
+                    >
+                        What is in the LoL shop today
+                    </h2>
 
                     {errorMsg && (
                         <p className="border-border bg-card text-muted-foreground rounded-xl border p-4 text-sm">
@@ -180,7 +210,7 @@ export default function Home() {
                             count={snapshot.mythic.length}
                             countLabel="offers"
                             timerLabel="Daily reset in"
-                            endsAt={live.mythicDailyEnd}
+                            resetsAt={live.mythicReset}
                             now={now}
                             items={live.mythicSkins.slice(0, 5).map((sale) => ({
                                 id: sale.OfferID,
@@ -198,8 +228,8 @@ export default function Home() {
                             loading={loading}
                             count={live.weeklySkins.length}
                             countLabel="skins on sale"
-                            timerLabel="Sale ends in"
-                            endsAt={live.salesEnd}
+                            timerLabel="Next sale in"
+                            resetsAt={live.salesReset}
                             now={now}
                             items={live.weeklySkins.slice(0, 5).map((sale) => ({
                                 id: sale.SaleID,
@@ -221,10 +251,10 @@ export default function Home() {
                                 loading
                                     ? null
                                     : snapshot.sanctum.length > 0
-                                      ? `${snapshot.sanctum.length} banner${snapshot.sanctum.length === 1 ? '' : 's'} live`
+                                      ? `${snapshot.sanctum.length} ${snapshot.sanctum.length === 1 ? 'banner' : 'banners'} live`
                                       : 'No banners live'
                             }
-                            body="Current banners, pity limits, and the real RP cost."
+                            body="Current banners, pity limits, and what a guaranteed pull costs in RP."
                         />
                         <ToolCard
                             to="/your-shop"
@@ -235,24 +265,24 @@ export default function Home() {
                                     ? null
                                     : live.yourShopLive && live.yourShopEnd
                                       ? `Live, ends in ${calculateTimeUntilEnd(live.yourShopEnd, now)}`
-                                      : 'Not live, see the estimate'
+                                      : 'Not live right now'
                             }
                             highlight={live.yourShopLive}
-                            body="Live status and when the next Your Shop should open."
+                            body="Whether Your Shop is open and how the personal discounts work."
                         />
                         <ToolCard
                             to="/mythic/history"
                             icon={<LuHistory />}
                             title="Mythic Shop history"
-                            status="Every past rotation"
-                            body="Check when a skin was last in the Mythic Shop."
+                            status="Search past rotations"
+                            body="Look up when a skin was last in the Mythic Shop."
                         />
                         <ToolCard
                             to="/leaderboard"
                             icon={<LuTrophy />}
                             title="Most wishlisted"
-                            status="Top 20 skins"
-                            body="The skins the community is waiting on most."
+                            status={`Top ${LEADERBOARD_SIZE} skins`}
+                            body="The skins Rotations.lol users are waiting for most."
                         />
                     </div>
                 </section>
@@ -275,17 +305,17 @@ export default function Home() {
                                           snapshot.sales.length,
                                   )
                         }
-                        label="Offers live right now"
+                        label="Offers in the shop right now"
                     />
                     <BigStat
                         value={
-                            live.bestDiscount
-                                ? `${live.bestDiscount}%`
-                                : loading
-                                  ? null
-                                  : 'None'
+                            averageDiscount === undefined
+                                ? null
+                                : averageDiscount === null
+                                  ? 'Unknown'
+                                  : `${averageDiscount}%`
                         }
-                        label="Best skin discount this week"
+                        label="Average discount in the weekly skin sale"
                     />
                 </section>
 
@@ -296,6 +326,12 @@ export default function Home() {
         </>
     );
 }
+
+type HeroItem = {
+    name: string;
+    image: string;
+    href: string;
+};
 
 function Hero({
     loading,
@@ -309,32 +345,23 @@ function Hero({
     const { session } = useAuth();
     const { openModal } = useAuthModal();
 
-    const preview = [
-        ...mythic.slice(0, 2).map((sale) => ({
-            name: sale.CatalogItem.Name,
-            image: sale.CatalogItem.ImageURL,
-            label: 'Mythic Shop',
-        })),
-        ...sales.slice(0, 2).map((sale) => ({
-            name: sale.CatalogItem.Name,
-            image: sale.CatalogItem.ImageURL,
-            label: `${sale.PercentOff}% off`,
-        })),
-    ].slice(0, 4);
+    const preview: HeroItem[] = [
+        ...mythic.slice(0, 2).map((sale) => sale.CatalogItem),
+        ...sales.slice(0, 2).map((sale) => sale.CatalogItem),
+    ]
+        .slice(0, 4)
+        .map((item) => ({
+            name: item.Name,
+            image: item.ImageURL,
+            href: itemPath(item),
+        }));
 
     return (
         <section className="hero-glow relative -mx-4 mb-14 overflow-hidden px-4 pt-10 pb-12 sm:-mx-6 sm:px-6 sm:pt-16 lg:mb-20">
             <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-                <div className="animate-fade-up">
-                    <p className="border-border bg-card/60 text-muted-foreground inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur">
-                        <LiveDot />
-                        The League of Legends shop tracker
-                    </p>
-                    <h1 className="mt-5 max-w-2xl text-4xl leading-[1.05] font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-                        Today’s League of Legends shop,{' '}
-                        <span className="from-primary to-mythic bg-gradient-to-r bg-clip-text text-transparent">
-                            tracked live.
-                        </span>
+                <div>
+                    <h1 className="max-w-2xl text-4xl leading-[1.05] font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+                        {page.h1}
                     </h1>
                     <p className="text-muted-foreground mt-5 max-w-xl text-base leading-7 sm:text-lg">
                         {page.intro}
@@ -346,10 +373,7 @@ function Hero({
                             size="lg"
                             className="h-12 px-6 text-base font-semibold"
                         >
-                            <Link to="/mythic">
-                                See today’s Mythic Shop
-                                <LuArrowRight />
-                            </Link>
+                            <Link to="/mythic">See today’s Mythic Shop</Link>
                         </Button>
                         {session ? (
                             <Button
@@ -374,26 +398,10 @@ function Hero({
                                     openModal('sign-up');
                                 }}
                             >
-                                <LuBell /> Get free alerts
+                                <LuBell /> Get sale alerts
                             </Button>
                         )}
                     </div>
-
-                    <ul className="text-muted-foreground mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-                        {[
-                            'Free forever',
-                            'No Riot login needed',
-                            `${CATALOG_COUNT} cosmetics`,
-                        ].map((text) => (
-                            <li key={text} className="flex items-center gap-2">
-                                <LuCheck
-                                    className="text-success size-4"
-                                    aria-hidden
-                                />
-                                {text}
-                            </li>
-                        ))}
-                    </ul>
                 </div>
 
                 {(loading || preview.length > 0) && (
@@ -414,34 +422,33 @@ function Hero({
                                       />
                                   ))
                                 : preview.map((item, index) => (
-                                      <figure
-                                          key={item.name}
+                                      <Link
+                                          key={item.href}
+                                          to={item.href}
                                           className={cn(
-                                              'group border-border/60 relative aspect-square overflow-hidden rounded-2xl border shadow-xl',
+                                              'group block',
                                               index % 2 === 1 &&
                                                   'translate-y-6',
                                           )}
                                       >
-                                          <img
-                                              src={item.image}
-                                              alt={item.name}
-                                              width={380}
-                                              height={380}
-                                              fetchPriority={
-                                                  index < 2 ? 'high' : 'auto'
-                                              }
-                                              className="size-full object-cover transition duration-700 group-hover:scale-105"
-                                          />
-                                          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
-                                          <figcaption className="absolute inset-x-0 bottom-0 p-3">
-                                              <span className="bg-background/85 text-foreground rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wider uppercase">
-                                                  {item.label}
-                                              </span>
-                                              <p className="mt-1.5 line-clamp-2 text-sm font-semibold text-white">
-                                                  {item.name}
-                                              </p>
-                                          </figcaption>
-                                      </figure>
+                                          <div className="border-border/60 aspect-square overflow-hidden rounded-2xl border shadow-lg">
+                                              <img
+                                                  src={item.image}
+                                                  alt={item.name}
+                                                  width={380}
+                                                  height={380}
+                                                  fetchPriority={
+                                                      index < 2
+                                                          ? 'high'
+                                                          : 'auto'
+                                                  }
+                                                  className="size-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                                              />
+                                          </div>
+                                          <p className="text-muted-foreground group-hover:text-foreground mt-2 truncate text-sm font-medium transition-colors">
+                                              {item.name}
+                                          </p>
+                                      </Link>
                                   ))}
                         </div>
                     </div>
@@ -469,7 +476,7 @@ function ShopPanel({
     count,
     countLabel,
     timerLabel,
-    endsAt,
+    resetsAt,
     now,
     items,
 }: {
@@ -481,7 +488,7 @@ function ShopPanel({
     count: number;
     countLabel: string;
     timerLabel: string;
-    endsAt: string | null;
+    resetsAt: string | null;
     now: number;
     items: PanelItem[];
 }) {
@@ -489,20 +496,13 @@ function ShopPanel({
         <Link
             to={to}
             className={cn(
-                'group bg-card relative flex flex-col gap-5 overflow-hidden rounded-2xl border p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl sm:p-6',
+                'group bg-card flex flex-col gap-5 rounded-2xl border p-5 transition-colors sm:p-6',
                 tone === 'mythic'
                     ? 'border-mythic/30 hover:border-mythic/60'
                     : 'border-primary/25 hover:border-primary/55',
             )}
         >
-            <div
-                aria-hidden
-                className={cn(
-                    'pointer-events-none absolute -top-20 -right-20 size-56 rounded-full blur-3xl',
-                    tone === 'mythic' ? 'bg-mythic/20' : 'bg-primary/15',
-                )}
-            />
-            <div className="relative flex items-start justify-between gap-4">
+            <div className="flex items-start justify-between gap-4">
                 <div>
                     <h3 className="text-xl font-bold tracking-tight">
                         {title}
@@ -513,21 +513,22 @@ function ShopPanel({
                             : `${count} ${countLabel}`}
                     </p>
                 </div>
-                {endsAt && !loading && (
-                    <div className="text-right">
+                {resetsAt && !loading && (
+                    <div
+                        className="text-right"
+                        title={new Date(resetsAt).toLocaleString()}
+                    >
                         <p className="text-muted-foreground text-xs">
                             {timerLabel}
                         </p>
                         <p className="text-lg font-bold tabular-nums">
-                            {hasEnded(endsAt, now)
-                                ? 'Any minute'
-                                : calculateTimeUntilEnd(endsAt, now)}
+                            {calculateTimeUntilEnd(resetsAt, now)}
                         </p>
                     </div>
                 )}
             </div>
 
-            <div className="relative grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-5 gap-2">
                 {loading
                     ? Array.from({ length: 5 }).map((_, index) => (
                           <Skeleton
@@ -537,7 +538,7 @@ function ShopPanel({
                       ))
                     : items.map((item) => (
                           <div key={item.id} className="min-w-0">
-                              <div className="border-border/60 relative aspect-square overflow-hidden rounded-lg border">
+                              <div className="border-border/60 aspect-square overflow-hidden rounded-lg border">
                                   <img
                                       src={item.image}
                                       alt={item.name}
@@ -545,13 +546,8 @@ function ShopPanel({
                                       height={160}
                                       loading="lazy"
                                       decoding="async"
-                                      className="size-full object-cover transition duration-500 group-hover:scale-[1.04]"
+                                      className="size-full object-cover transition duration-500 group-hover:scale-[1.03]"
                                   />
-                                  {!!item.discount && (
-                                      <span className="bg-primary text-primary-foreground absolute top-1 left-1 rounded px-1 text-[10px] font-extrabold">
-                                          -{item.discount}%
-                                      </span>
-                                  )}
                               </div>
                               <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold tabular-nums">
                                   <img
@@ -560,6 +556,11 @@ function ShopPanel({
                                       className="size-3.5"
                                   />
                                   {item.price.toLocaleString('en-US')}
+                                  {!!item.discount && (
+                                      <span className="text-muted-foreground font-medium">
+                                          -{item.discount}%
+                                      </span>
+                                  )}
                               </p>
                           </div>
                       ))}
@@ -567,12 +568,11 @@ function ShopPanel({
 
             <span
                 className={cn(
-                    'relative mt-auto inline-flex items-center gap-2 text-sm font-semibold',
+                    'mt-auto text-sm font-semibold group-hover:underline',
                     tone === 'mythic' ? 'text-mythic' : 'text-highlight',
                 )}
             >
                 {cta}
-                <LuArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
             </span>
         </Link>
     );
@@ -596,14 +596,11 @@ function ToolCard({
     return (
         <Link
             to={to}
-            className="group border-border bg-card hover:border-primary/40 flex flex-col gap-3 rounded-2xl border p-4 transition-colors sm:p-5"
+            className="border-border bg-card hover:border-primary/40 flex flex-col gap-3 rounded-2xl border p-4 transition-colors sm:p-5"
         >
-            <div className="flex items-center justify-between">
-                <span className="bg-accent text-foreground flex size-10 items-center justify-center rounded-xl [&_svg]:size-5">
-                    {icon}
-                </span>
-                <LuArrowRight className="text-muted-foreground group-hover:text-foreground size-4 transition-all group-hover:translate-x-0.5" />
-            </div>
+            <span className="bg-muted text-foreground flex size-10 items-center justify-center rounded-xl [&_svg]:size-5">
+                {icon}
+            </span>
             <div>
                 <h3 className="font-semibold">{title}</h3>
                 {status === null ? (
@@ -611,11 +608,10 @@ function ToolCard({
                 ) : (
                     <p
                         className={cn(
-                            'mt-0.5 flex items-center gap-1.5 text-sm font-semibold',
+                            'mt-0.5 text-sm font-semibold',
                             highlight ? 'text-success' : 'text-highlight',
                         )}
                     >
-                        {highlight && <LiveDot />}
                         {status}
                     </p>
                 )}
@@ -634,43 +630,35 @@ function HowItWorks() {
         {
             icon: <LuSearch />,
             title: 'Find the skin you want',
-            body: 'Search more than 16,000 League of Legends skins, chromas, emotes, and icons, even ones that are not in the shop today.',
+            body: 'Search more than 16,000 skins, chromas, emotes, and icons, including ones that are not in the shop right now.',
         },
         {
             icon: <LuHeart />,
             title: 'Add it to your wishlist',
-            body: 'Save up to 50 items. There is nothing to install and no Riot login, just an email address.',
+            body: 'You can save up to 50 items. All you need is an email address, and you never connect your Riot account.',
         },
         {
             icon: <LuBell />,
-            title: 'Get an email when it is back',
-            body: 'We check every skin sale and Mythic Shop rotation and send one email when something on your list shows up.',
+            title: 'Get an email when it is on sale',
+            body: 'When something on your list shows up in a skin sale or the Mythic Shop, we send you one email about it.',
         },
     ];
 
     return (
         <section aria-labelledby="how-it-works" className="flex flex-col gap-8">
-            <div className="max-w-2xl">
-                <p className="text-muted-foreground text-xs font-bold tracking-[0.2em] uppercase">
-                    Skin alerts
-                </p>
-                <h2
-                    id="how-it-works"
-                    className="mt-2 text-3xl font-bold tracking-tight"
-                >
-                    Stop checking the shop. Let it tell you.
-                </h2>
-            </div>
-            <ol className="grid gap-4 md:grid-cols-3">
-                {steps.map((step, index) => (
+            <h2
+                id="how-it-works"
+                className="max-w-2xl text-3xl font-bold tracking-tight text-balance"
+            >
+                Get an email when a skin you want goes on sale
+            </h2>
+            <ul className="grid gap-4 md:grid-cols-3">
+                {steps.map((step) => (
                     <li
                         key={step.title}
-                        className="border-border bg-card relative rounded-2xl border p-6"
+                        className="border-border bg-card rounded-2xl border p-6"
                     >
-                        <span className="text-muted-foreground/40 absolute top-5 right-6 text-4xl font-extrabold tabular-nums">
-                            {index + 1}
-                        </span>
-                        <span className="bg-primary/15 text-highlight flex size-11 items-center justify-center rounded-xl [&_svg]:size-5">
+                        <span className="bg-muted text-foreground flex size-11 items-center justify-center rounded-xl [&_svg]:size-5">
                             {step.icon}
                         </span>
                         <h3 className="mt-4 text-lg font-semibold">
@@ -681,7 +669,7 @@ function HowItWorks() {
                         </p>
                     </li>
                 ))}
-            </ol>
+            </ul>
             <div className="flex flex-wrap gap-3">
                 {session ? (
                     <Button asChild size="lg">

@@ -14,7 +14,8 @@ import WishlistButton from '@/components/WishlistButton';
 import WishlistCta from '@/components/WishlistCta';
 import { FAQSection } from '@/components/FAQAccordion';
 import { SupportCard } from '@/components/Support';
-import { EmptyState, ErrorNotice, LiveDot } from '@/components/Section';
+import { EmptyState, ErrorNotice } from '@/components/Section';
+import { itemPath } from '@/content/items';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import MEIcon from '@/assets/MEIcon.png';
@@ -394,11 +395,6 @@ export default function MythicHistory() {
             <Seo page={page} />
             <PageHeader
                 page={page}
-                eyebrow={
-                    <span className="text-success inline-flex items-center gap-2 text-xs font-bold tracking-[0.2em] uppercase">
-                        <LiveDot /> Updated after every reset
-                    </span>
-                }
                 aside={
                     summary && (
                         <dl className="border-border bg-card grid grid-cols-2 gap-px overflow-hidden rounded-xl border">
@@ -554,12 +550,7 @@ function HistoryTile({
 }) {
     const item = row.CatalogItem;
     return (
-        <li
-            className={cn(
-                'group bg-card relative min-w-0 overflow-hidden rounded-lg border',
-                wishlisted ? 'border-primary/60' : 'border-border',
-            )}
-        >
+        <li className="group border-border bg-card hover:border-primary/40 relative min-w-0 overflow-hidden rounded-lg border transition-colors">
             <div className="bg-muted relative aspect-square overflow-hidden">
                 <img
                     src={item.ImageURL}
@@ -568,27 +559,27 @@ function HistoryTile({
                     height={190}
                     loading="lazy"
                     decoding="async"
-                    className="size-full object-cover transition duration-500 group-hover:scale-[1.04]"
+                    className="size-full object-cover transition duration-500 group-hover:scale-[1.03]"
                 />
                 <WishlistButton
                     wishlisted={wishlisted}
                     itemType={item.ItemType}
                     itemName={item.Name}
                     onToggleWishlist={onToggleWishlist}
-                    className="absolute top-1.5 right-1.5 size-8"
+                    className="absolute top-1.5 right-1.5 z-10 size-8"
                 />
-                {row.IsBundle && (
-                    <span className="bg-mythic absolute bottom-1.5 left-1.5 rounded px-1.5 py-px text-[10px] font-bold text-white uppercase">
-                        Bundle
-                    </span>
-                )}
             </div>
             <div className="p-2">
                 <p
                     className="line-clamp-2 text-xs leading-snug font-semibold"
                     title={item.Name}
                 >
-                    {item.Name}
+                    <Link
+                        to={itemPath(item)}
+                        className="outline-none after:absolute after:inset-0"
+                    >
+                        {item.Name}
+                    </Link>
                 </p>
                 <p className="text-mythic mt-1 flex items-center gap-1 text-xs font-bold tabular-nums">
                     <img
@@ -597,6 +588,11 @@ function HistoryTile({
                         className="size-3.5"
                     />
                     {row.Price.toLocaleString('en-US')}
+                    {row.IsBundle && (
+                        <span className="text-muted-foreground font-medium">
+                            bundle
+                        </span>
+                    )}
                 </p>
             </div>
         </li>
@@ -637,13 +633,17 @@ function ItemHistoryCard({
                 />
             </div>
             <div className="min-w-0 flex-1">
-                <h2 className="leading-snug font-semibold">{item.Name}</h2>
+                <h2 className="leading-snug font-semibold">
+                    <Link to={itemPath(item)} className="hover:underline">
+                        {item.Name}
+                    </Link>
+                </h2>
                 {liveNow ? (
                     <Link
                         to="/mythic"
-                        className="text-success mt-1 inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
+                        className="text-success mt-1 inline-block text-sm font-semibold hover:underline"
                     >
-                        <LiveDot /> In the Mythic Shop right now
+                        In the Mythic Shop right now
                     </Link>
                 ) : (
                     <p className="text-muted-foreground mt-1 text-sm">

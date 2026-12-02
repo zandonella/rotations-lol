@@ -62,8 +62,8 @@
         ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
         'Liberation Mono', 'Courier New', monospace;
     --radius: 0.75rem;
-    --glow: oklch(0.84 0.17 88 / 0.18);
-    --glow-mythic: oklch(0.55 0.22 304 / 0.14);
+    --glow: oklch(0.84 0.17 88 / 0.09);
+    --glow-mythic: oklch(0.55 0.22 304 / 0.07);
     --shadow-2xs: 0 1px 2px 0 hsl(260 20% 10% / 0.04);
     --shadow-xs: 0 1px 2px 0 hsl(260 20% 10% / 0.05);
     --shadow-sm:
@@ -124,8 +124,8 @@
     --sidebar-accent-foreground: oklch(0.975 0.003 286);
     --sidebar-border: oklch(0.27 0.02 286);
     --sidebar-ring: oklch(0.86 0.17 92 / 0.7);
-    --glow: oklch(0.86 0.17 92 / 0.12);
-    --glow-mythic: oklch(0.6 0.23 304 / 0.2);
+    --glow: oklch(0.86 0.17 92 / 0.05);
+    --glow-mythic: oklch(0.6 0.23 304 / 0.1);
     --shadow-2xs: 0 1px 2px 0 hsl(0 0% 0% / 0.2);
     --shadow-xs: 0 1px 2px 0 hsl(0 0% 0% / 0.25);
     --shadow-sm:
@@ -256,9 +256,9 @@
     }
 }
 
-/* Soft brand glow used behind page headers and the home hero. */
-/* Sized in percentages so both glows fade out before the section edges and
-   never show a hard boundary on wide screens. */
+/* Faint brand glow behind the home hero. It is decoration only, so keep it
+   off cards, banners, and anything else people read or click. Sized in
+   percentages so both glows fade out before the section edges. */
 @utility hero-glow {
     background-image:
         radial-gradient(
@@ -300,18 +300,6 @@
         }
     }
 
-    @keyframes fade-up {
-        from {
-            opacity: 0;
-            transform: translateY(6px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
     --animate-accordion-down: accordion-down 0.2s ease-out;
     --animate-accordion-up: accordion-up 0.2s ease-out;
-    --animate-fade-up: fade-up 0.4s ease-out both;
 }

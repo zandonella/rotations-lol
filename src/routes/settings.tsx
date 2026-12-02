@@ -85,8 +85,8 @@ export default function Settings() {
                                             'Not signed in'}
                                     </p>
                                     <p className="text-muted-foreground mt-1 text-sm leading-6">
-                                        This email is used for your wishlist
-                                        alerts.
+                                        Wishlist alerts are sent to this email
+                                        address.
                                     </p>
                                 </div>
                             </div>
@@ -95,7 +95,6 @@ export default function Settings() {
                             icon={
                                 <LuKeyRound className="text-primary size-4" />
                             }
-                            eyebrow="Security"
                             title="Reset password"
                             description="Enter a new password for your account."
                         >
@@ -107,7 +106,6 @@ export default function Settings() {
                     <div className="space-y-6">
                         <SettingsPanel
                             icon={<LuPalette className="text-primary size-4" />}
-                            eyebrow="Appearance"
                             title="Theme"
                             description="Switch between light and dark mode."
                         >
@@ -120,7 +118,6 @@ export default function Settings() {
                         </SettingsPanel>
                         <SettingsPanel
                             icon={<LuLogOut className="text-primary size-4" />}
-                            eyebrow="Session"
                             title="Sign out"
                             description="Sign out of your Rotations.lol account on this device."
                         >
@@ -133,7 +130,6 @@ export default function Settings() {
                             icon={
                                 <LuTrash2 className="text-destructive size-4" />
                             }
-                            eyebrow="Danger zone"
                             title="Delete account"
                             description="Permanently delete your account and wishlist data."
                             danger
@@ -151,14 +147,12 @@ export default function Settings() {
 
 function SettingsPanel({
     icon,
-    eyebrow,
     title,
     description,
     children,
     danger = false,
 }: {
     icon: React.ReactNode;
-    eyebrow: string;
     title: string;
     description: string;
     children: React.ReactNode;
@@ -178,15 +172,11 @@ function SettingsPanel({
                 </span>
 
                 <div>
-                    <p className="text-muted-foreground text-xs font-semibold tracking-[0.22em] uppercase">
-                        {eyebrow}
-                    </p>
-
-                    <h2 className="mt-2 text-2xl font-bold tracking-tight">
+                    <h2 className="text-2xl font-bold tracking-tight">
                         {title}
                     </h2>
 
-                    <p className="text-muted-foreground mt-3 text-sm leading-6">
+                    <p className="text-muted-foreground mt-2 text-sm leading-6">
                         {description}
                     </p>
                 </div>

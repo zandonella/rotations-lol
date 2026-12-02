@@ -29,7 +29,7 @@ export function SectionHeader({
                 <Heading className="flex items-center gap-3 text-2xl font-bold tracking-tight sm:text-[28px]">
                     {title}
                     {count !== undefined && (
-                        <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-sm font-semibold tabular-nums">
+                        <span className="text-muted-foreground text-base font-medium tabular-nums">
                             {count}
                         </span>
                     )}
@@ -80,24 +80,6 @@ export function CountdownChip({
                     {calculateTimeUntilEnd(endsAt, now)}
                 </>
             )}
-        </span>
-    );
-}
-
-export function LiveDot({ className }: { className?: string }) {
-    return (
-        <span className={cn('relative flex size-2', className)} aria-hidden>
-            <span className="bg-success absolute inline-flex size-full animate-ping rounded-full opacity-60 motion-reduce:hidden" />
-            <span className="bg-success relative inline-flex size-2 rounded-full" />
-        </span>
-    );
-}
-
-export function LiveBadge({ children }: { children: React.ReactNode }) {
-    return (
-        <span className="border-success/30 bg-success/10 text-success inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold">
-            <LiveDot />
-            {children}
         </span>
     );
 }

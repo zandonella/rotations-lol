@@ -12,12 +12,20 @@ type SeoProps = {
     jsonLd?: Record<string, unknown>[];
     image?: string;
     imageAlt?: string;
+    // Square or small images, such as item tiles, get the small Twitter card.
+    smallImage?: boolean;
 };
 
 // Renders every head tag for a route. React 19 hoists <title>, <meta>, and
 // <link> into <head>. The matching static tags in index.html are removed at
 // startup (see main.tsx), so each page ends up with exactly one of each.
-export default function Seo({ page, jsonLd = [], image, imageAlt }: SeoProps) {
+export default function Seo({
+    page,
+    jsonLd = [],
+    image,
+    imageAlt,
+    smallImage = false,
+}: SeoProps) {
     const url = pageUrl(page);
     const ogImage = image ?? `${OG_IMAGE_BASE}/${page.slug}.png`;
     const robots = page.indexable
@@ -44,7 +52,10 @@ export default function Seo({ page, jsonLd = [], image, imageAlt }: SeoProps) {
                 content={imageAlt ?? `${page.name} on ${SITE_NAME}`}
             />
 
-            <meta name="twitter:card" content="summary_large_image" />
+            <meta
+                name="twitter:card"
+                content={smallImage ? 'summary' : 'summary_large_image'}
+            />
             <meta name="twitter:title" content={page.title} />
             <meta name="twitter:description" content={page.description} />
             <meta name="twitter:image" content={ogImage} />

@@ -33,8 +33,13 @@ const siteNodes: Node[] = [
     },
 ];
 
-function breadcrumbs(page: PageContent): Node {
-    const trail: PageContent[] = [PAGES.home];
+type Crumb = { name: string; path: string };
+
+// Home, then any parent pages, then the page itself. Shared with the visible
+// breadcrumbs in PageHeader so both always match.
+export function breadcrumbTrail(page: PageContent): Crumb[] {
+    const home = { name: PAGES.home.name, path: PAGES.home.path };
+    if (page.trail) return [home, ...page.trail];
     // Nested pages like /mythic/history get their parent in the trail.
     const parent = Object.values(PAGES as Record<string, PageContent>).find(
         (candidate) =>
@@ -42,9 +47,11 @@ function breadcrumbs(page: PageContent): Node {
             candidate.path !== page.path &&
             page.path.startsWith(`${candidate.path}/`),
     );
-    if (parent) trail.push(parent);
-    trail.push(page);
+    return parent ? [home, { name: parent.name, path: parent.path }] : [home];
+}
 
+function breadcrumbs(page: PageContent): Node {
+    const trail = [...breadcrumbTrail(page), page];
     return {
         '@type': 'BreadcrumbList',
         '@id': `${pageUrl(page)}#breadcrumb`,
@@ -52,7 +59,8 @@ function breadcrumbs(page: PageContent): Node {
             '@type': 'ListItem',
             position: index + 1,
             name: crumb.name,
-            item: pageUrl(crumb),
+            item:
+                crumb.path === '/' ? `${BASE_URL}/` : `${BASE_URL}${crumb.path}`,
         })),
     };
 }

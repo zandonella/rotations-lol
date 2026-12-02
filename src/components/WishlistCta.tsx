@@ -1,5 +1,4 @@
 import { Link } from 'react-router';
-import { LuBell } from 'react-icons/lu';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/providers/AuthContext';
 import { useAuthModal } from '@/providers/AuthModalContext';
@@ -25,23 +24,18 @@ export default function WishlistCta({
     return (
         <section
             className={cn(
-                'border-primary/25 from-primary/12 via-card to-card relative w-full overflow-hidden rounded-2xl border bg-gradient-to-br p-6 sm:p-8',
+                'border-primary/30 bg-card w-full rounded-2xl border p-6 sm:p-8',
                 className,
             )}
         >
             <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-                <div className="flex max-w-2xl gap-4">
-                    <span className="bg-primary text-primary-foreground hidden size-12 shrink-0 items-center justify-center rounded-xl shadow-md sm:flex">
-                        <LuBell className="size-6" aria-hidden />
-                    </span>
-                    <div>
-                        <h2 className="text-2xl font-bold tracking-tight">
-                            {title}
-                        </h2>
-                        <p className="text-muted-foreground mt-2 text-sm leading-6">
-                            {body}
-                        </p>
-                    </div>
+                <div className="max-w-2xl">
+                    <h2 className="text-2xl font-bold tracking-tight text-balance">
+                        {title}
+                    </h2>
+                    <p className="text-muted-foreground mt-2 text-sm leading-6">
+                        {body}
+                    </p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-3">
                     {session ? (
@@ -57,11 +51,11 @@ export default function WishlistCta({
                                 openModal('sign-up');
                             }}
                         >
-                            Get free alerts
+                            Create a free account
                         </Button>
                     )}
                     <Button asChild size="lg" variant="outline">
-                        <Link to="/catalog">Browse all skins</Link>
+                        <Link to="/catalog">Browse the catalog</Link>
                     </Button>
                 </div>
             </div>

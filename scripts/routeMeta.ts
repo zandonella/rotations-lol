@@ -1,8 +1,7 @@
 // Public routes for the build scripts, derived from src/content/pages.ts so
 // page titles, descriptions, and FAQs live in exactly one place.
 // Consumed by:
-//   - scripts/generateSitemap.ts   (sitemap.xml)
-//   - scripts/generateRouteHtml.ts (per-route static HTML in dist/)
+//   - scripts/generateRouteHtml.ts (per-route static HTML and sitemaps in dist/)
 //   - scripts/generateOgImages.ts  (which pages get OG screenshots)
 //
 // Add new pages in src/content/pages.ts. Only pages marked indexable are
