@@ -72,7 +72,7 @@ const homeFAQs: FAQ[] = [
     {
         title: 'Is Rotations.lol free?',
         content:
-            'Yes. Rotations.lol is free to use and is supported by ads and by players who choose to support the project on Ko-fi.',
+            'Yes. Rotations.lol is free to use and is supported by players who choose to support the project on Ko-fi.',
     },
 ];
 
@@ -421,7 +421,7 @@ export const PAGES = {
         name: 'Privacy Policy',
         title: 'Privacy Policy | Rotations.lol',
         description:
-            'How Rotations.lol collects, uses, and protects your information, including analytics, advertising cookies, and wishlist email alerts.',
+            'How Rotations.lol collects, uses, and protects your information, including analytics, account data, and wishlist email alerts.',
         h1: 'Privacy Policy',
         intro: 'This policy explains what information Rotations.lol collects, how it is used, and the choices you have.',
         indexable: true,

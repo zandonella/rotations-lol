@@ -79,7 +79,7 @@ export default function About() {
                         personal information stored is the email address you use
                         for wishlist alerts. The{' '}
                         <Link to="/privacy">privacy policy</Link> explains the
-                        details, including analytics and advertising, and the{' '}
+                        details, including analytics, and the{' '}
                         <Link to="/terms">terms of use</Link> cover acceptable
                         use of the site.
                     </p>
@@ -88,8 +88,8 @@ export default function About() {
                     <p>
                         Rotations.lol is an independent project that is built
                         and maintained by a single developer. It is free to use,
-                        and ads and community support keep the servers and email
-                        alerts running.
+                        and community support keeps the servers and email alerts
+                        running.
                     </p>
                     <p>
                         Feedback and bug reports are always welcome. You can
