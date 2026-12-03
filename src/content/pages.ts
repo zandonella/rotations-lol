@@ -47,7 +47,7 @@ const homeFAQs: FAQ[] = [
     {
         title: 'What does Rotations.lol track?',
         content:
-            'Rotations.lol is a League of Legends shop tracker. It follows the weekly skin sale, the featured Mythic Shop offers, Sanctum banners, and Your Shop. It also has a searchable catalog of more than 17,000 cosmetics, and every item has its own page with the sales we have recorded for it.',
+            'Rotations.lol is a League of Legends shop tracker. It follows League of Legends skin sales, the featured Mythic Shop offers, Sanctum banners, and Your Shop. It also has a searchable catalog of more than 17,000 cosmetics, and every item has its own page with the sales we have recorded for it.',
     },
     {
         title: 'How do I get notified when a skin goes on sale in League of Legends?',
@@ -57,7 +57,7 @@ const homeFAQs: FAQ[] = [
     {
         title: 'Does the catalog include every League of Legends skin?',
         content:
-            'The catalog includes more than 17,000 League of Legends cosmetics, including skins, chromas, emotes, icons, and wards. You can search and wishlist items even when they are not in the current Mythic Shop or skin sale.',
+            'The catalog includes more than 17,000 League of Legends cosmetics, including skins, chromas, emotes, icons, and wards. You can search and wishlist items even when they are not on sale or in the Mythic Shop.',
     },
     {
         title: 'Can every item appear in a skin sale or the Mythic Shop?',
@@ -120,7 +120,7 @@ const mythicFAQs: FAQ[] = [
     {
         title: 'Does the Mythic Shop include discounted skins?',
         content:
-            'No. The Mythic Shop uses Mythic Essence and is separate from the weekly League of Legends skin sale. For RP discounts, check the current skin sale page.',
+            'No. The Mythic Shop uses Mythic Essence and is separate from League of Legends skin sales. For RP discounts, check the skin sales page.',
     },
     {
         title: 'Do I need an account to check the Mythic Shop?',
@@ -133,12 +133,12 @@ const salesFAQs: FAQ[] = [
     {
         title: 'What skins are on sale in LoL this week?',
         content:
-            'This page lists every League of Legends skin, chroma, and bundle in the current sale, with the sale price, the original price, and the discount. It updates automatically when the sale changes.',
+            'This page lists every League of Legends skin, chroma, and bundle in current sales, with the sale price, the original price, and the discount. It updates automatically when the sales change.',
     },
     {
-        title: 'When is the next League of Legends skin sale?',
+        title: 'When do new League of Legends skin sales start?',
         content:
-            'A new weekly skin sale starts every Monday at 10:00 AM Pacific time and runs for one week. The countdown on this page shows how long the current sale has left.',
+            'New skin sales start every Monday at 10:00 AM Pacific time and run for one week. The countdown on this page shows how long the current sales have left.',
     },
     {
         title: 'Can I see next week’s LoL skin sale early?',
@@ -148,7 +148,7 @@ const salesFAQs: FAQ[] = [
     {
         title: 'How much are skins discounted in League of Legends sales?',
         content:
-            'Skins in the weekly sale are usually between 20% and 60% off. Limited sales, chroma sales, and the Blue Essence Emporium use their own prices, which are shown on each card.',
+            'Skins on sale this week are usually between 20% and 60% off. Limited sales, chroma sales, and the Blue Essence Emporium use their own prices, which are shown on each card.',
     },
     {
         title: 'Can I get an alert when a skin goes on sale?',
@@ -161,7 +161,7 @@ const salesFAQs: FAQ[] = [
             'Most regular skins go on sale a few times a year, but Riot Games controls the rotation and does not say when a specific skin will return. Some skins rarely or never go on sale. Each skin page lists the sales we have recorded for it.',
     },
     {
-        title: 'Does the skin sale include Mythic Shop skins?',
+        title: 'Do skin sales include Mythic Shop skins?',
         content:
             'No. Mythic Shop skins rotate separately and cost Mythic Essence. Check the Mythic Shop page for Prestige skins and other Mythic content.',
     },
@@ -309,11 +309,11 @@ export const PAGES = {
         path: '/',
         slug: 'home',
         name: 'Home',
-        title: 'LoL Skin Sale Tracker and Wishlist Alerts | Rotations.lol',
+        title: 'LoL Skin Sales Tracker and Wishlist Alerts | Rotations.lol',
         description:
-            'Track the weekly League of Legends skin sale, featured Mythic Shop offers, and Sanctum banners. Wishlist any skin and get a free email when it goes on sale.',
-        h1: 'Today’s LoL skin sale and shop rotation',
-        intro: 'Rotations.lol tracks the weekly League of Legends skin sale, the featured Mythic Shop offers, and the Sanctum, so you can check the LoL shop without opening the client. Add skins to your wishlist and we will email you when one of them goes on sale.',
+            'Track League of Legends skin sales, featured Mythic Shop offers, and Sanctum banners. Wishlist any skin and get a free email when it goes on sale.',
+        h1: 'Today’s LoL skin sales and shop rotation',
+        intro: 'Rotations.lol tracks League of Legends skin sales, the featured Mythic Shop offers, and the Sanctum, so you can check the LoL shop without opening the client. Add skins to your wishlist and we will email you when one of them goes on sale.',
         faqs: homeFAQs,
         indexable: true,
         priority: '1.00',
@@ -337,11 +337,11 @@ export const PAGES = {
         path: '/sales',
         slug: 'sales',
         name: 'Skin Sales',
-        title: 'LoL Skin Sale This Week | League of Legends Skin Sales',
+        title: 'LoL Skin Sales This Week | League of Legends Sale Tracker',
         description:
-            'See every League of Legends skin on sale this week with sale prices, discounts, and a countdown to the next weekly sale. Updated automatically.',
-        h1: 'LoL skin sale this week',
-        intro: 'Every League of Legends skin, chroma, and bundle on sale right now, with the sale price, the discount, and the time left before the next weekly sale. The page updates automatically when the sale changes.',
+            'See every League of Legends skin on sale this week with sale prices, discounts, and a countdown until the next skin sales start. Updated automatically.',
+        h1: 'LoL skin sales this week',
+        intro: 'Every League of Legends skin, chroma, and bundle on sale right now, with the sale price, the discount, and the time left before the next skin sales start. The page updates automatically when the sales change.',
         faqs: salesFAQs,
         indexable: true,
         priority: '1.00',

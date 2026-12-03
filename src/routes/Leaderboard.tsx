@@ -271,9 +271,9 @@ export default function Leaderboard() {
                             that sell fastest when they are discounted.
                         </p>
                         <p>
-                            When a ranked item is in the current skin sale or
-                            the Mythic Shop, its card is highlighted and shows
-                            the price and how long the offer lasts.
+                            When a ranked item is on sale right now or in the
+                            Mythic Shop, its card is highlighted and shows the
+                            price and how long the offer lasts.
                         </p>
                     </div>
                 </section>

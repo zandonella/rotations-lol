@@ -192,7 +192,7 @@ const MYTHIC_SECTIONS: Record<string, string> = {
 export type HistoryRow = {
     start: string;
     end: string;
-    // Where the item was offered, for example "Weekly skin sale".
+    // Where the item was offered, for example "Skin sale".
     where: string;
     detail: string | null;
     price: number | null;
@@ -213,7 +213,7 @@ export function historyRows(facts: ItemFacts): HistoryRow[] {
                     ? 'Blue Essence Emporium'
                     : sale.Limited
                       ? 'Limited sale'
-                      : 'Weekly skin sale',
+                      : 'Skin sale',
             detail: null,
             price: sale.SalePrice,
             normalPrice:

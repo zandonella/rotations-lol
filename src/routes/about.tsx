@@ -37,7 +37,7 @@ export default function About() {
                     </p>
                     <ul>
                         <li>
-                            The <Link to="/sales">skin sale page</Link> lists
+                            The <Link to="/sales">skin sales page</Link> lists
                             every discounted skin, chroma, and bundle in this
                             week’s sale.
                         </li>

@@ -11,7 +11,7 @@ export type NavItem = {
     description?: string;
 };
 
-// Ordered by priority. The weekly skin sale leads now that only the featured
+// Ordered by priority. Skin sales lead now that only the featured
 // Mythic Shop offers are tracked.
 export const PRIMARY_NAV: NavItem[] = [
     { to: '/sales', label: 'Skin Sales' },

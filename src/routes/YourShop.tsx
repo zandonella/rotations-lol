@@ -119,7 +119,7 @@ export default function YourShop() {
                     <WishlistCta
                         location="your-shop"
                         title="Skin sales happen every week"
-                        body="Your Shop only opens a few times a year, but the skin sale and the Mythic Shop change every week. Add the skins you want to your wishlist and we will email you when one of them is on sale."
+                        body="Your Shop only opens a few times a year, but skin sales and the Mythic Shop change every week. Add the skins you want to your wishlist and we will email you when one of them is on sale."
                     />
                     <SupportCard location="your-shop" />
                 </CardStack>
