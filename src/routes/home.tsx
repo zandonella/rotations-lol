@@ -314,10 +314,11 @@ function Hero({
     const { session } = useAuth();
     const { openModal } = useAuthModal();
 
-    // The weekly skin sale leads, since it is what most visitors come for.
+    // The weekly skin sale is the fully tracked shop, so the preview shows
+    // sale skins and only falls back to featured Mythic offers to fill gaps.
     const preview: HeroItem[] = [
-        ...sales.slice(0, 2).map((sale) => sale.CatalogItem),
-        ...mythic.slice(0, 2).map((sale) => sale.CatalogItem),
+        ...sales.slice(0, 4).map((sale) => sale.CatalogItem),
+        ...mythic.slice(0, 4).map((sale) => sale.CatalogItem),
     ]
         .slice(0, 4)
         .map((item) => ({
