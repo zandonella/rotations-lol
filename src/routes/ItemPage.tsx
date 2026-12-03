@@ -394,7 +394,7 @@ function ItemDetails({ data }: { data: LoadedItem }) {
             <header className="border-border/70 border-b pt-4 pb-8 sm:pt-6 sm:pb-10">
                 <Breadcrumbs page={page} />
                 <div className="mt-6 grid gap-8 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
-                    <div className="border-border bg-muted mx-auto aspect-square w-full max-w-[360px] overflow-hidden rounded-2xl border">
+                    <div className="border-border bg-muted mx-auto aspect-square w-full max-w-[360px] overflow-hidden rounded-2xl border sm:mx-0">
                         {page.image && (
                             <img
                                 src={page.image}
@@ -752,7 +752,7 @@ function ItemPageSkeleton() {
         <div className="pt-4 pb-8 sm:pt-6" aria-busy>
             <Skeleton className="h-4 w-48" />
             <div className="mt-6 grid gap-8 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
-                <Skeleton className="mx-auto aspect-square w-full max-w-[360px] rounded-2xl" />
+                <Skeleton className="mx-auto aspect-square w-full max-w-[360px] rounded-2xl sm:mx-0" />
                 <div className="flex flex-col gap-4">
                     <Skeleton className="h-10 w-3/4" />
                     <Skeleton className="h-20 w-full" />

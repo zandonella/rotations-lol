@@ -72,7 +72,7 @@ export default function CatalogSearch({
             <Button
                 onClick={onReset}
                 disabled={!canReset}
-                className="h-10 cursor-pointer sm:col-span-2 lg:col-span-1"
+                className="h-10 cursor-pointer"
                 variant="outline"
             >
                 Reset filters

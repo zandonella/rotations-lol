@@ -196,7 +196,7 @@ export default function SanctumCalculator() {
     let banners: React.ReactNode;
     if (loading) {
         banners = (
-            <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="bg-muted aspect-[16/9] min-h-64 animate-pulse rounded-2xl" />
                 <div className="bg-muted aspect-[16/9] min-h-64 animate-pulse rounded-2xl" />
             </div>
@@ -218,7 +218,7 @@ export default function SanctumCalculator() {
         );
     } else {
         banners = (
-            <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 {sortedSales.map((sale, index) => (
                     <SanctumBannerCard
                         key={sale.SaleID}

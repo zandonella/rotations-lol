@@ -222,7 +222,7 @@ export default function Home() {
                         />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+                    <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
                         <ToolCard
                             to="/sanctum-calculator"
                             icon={<LuCalculator />}
@@ -327,7 +327,7 @@ function Hero({
 
     return (
         <section className="hero-glow relative -mx-4 mb-14 overflow-hidden px-4 pt-10 pb-12 sm:-mx-6 sm:px-6 sm:pt-16 lg:mb-20">
-            <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+            <div className="grid items-center gap-10 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:gap-12">
                 <div>
                     <h1 className="max-w-2xl text-4xl leading-[1.05] font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">
                         {page.h1}
@@ -375,10 +375,12 @@ function Hero({
 
                 {(loading || preview.length > 0) && (
                     <div
-                        className="relative mx-auto hidden w-full max-w-md sm:block lg:max-w-none"
+                        className="relative hidden w-full sm:block xl:ml-auto xl:max-w-md"
                         aria-hidden={loading}
                     >
-                        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                        {/* A row of four below the text up to 1280px, then a
+                            staggered 2x2 beside it. */}
+                        <div className="grid grid-cols-4 gap-3 sm:gap-4 xl:grid-cols-2">
                             {loading
                                 ? Array.from({ length: 4 }).map((_, index) => (
                                       <Skeleton
@@ -386,7 +388,7 @@ function Hero({
                                           className={cn(
                                               'aspect-square rounded-2xl',
                                               index % 2 === 1 &&
-                                                  'translate-y-6',
+                                                  'xl:translate-y-6',
                                           )}
                                       />
                                   ))
@@ -397,7 +399,7 @@ function Hero({
                                           className={cn(
                                               'group block',
                                               index % 2 === 1 &&
-                                                  'translate-y-6',
+                                                  'xl:translate-y-6',
                                           )}
                                       >
                                           <div className="border-border/60 aspect-square overflow-hidden rounded-2xl border shadow-lg">
@@ -565,9 +567,9 @@ function ToolCard({
     return (
         <Link
             to={to}
-            className="border-border bg-card hover:border-primary/40 flex flex-col gap-3 rounded-2xl border p-4 transition-colors sm:p-5"
+            className="border-border bg-card hover:border-primary/40 flex items-center gap-4 rounded-2xl border p-4 transition-colors sm:flex-col sm:items-start sm:gap-3 sm:p-5"
         >
-            <span className="bg-muted text-foreground flex size-10 items-center justify-center rounded-xl [&_svg]:size-5">
+            <span className="bg-muted text-foreground flex size-10 shrink-0 items-center justify-center rounded-xl [&_svg]:size-5">
                 {icon}
             </span>
             <div>
