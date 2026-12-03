@@ -122,11 +122,11 @@ function weekday(iso: string) {
 const SECTION_CONFIGS: SaleSectionConfig[] = [
     {
         id: 'weekly',
-        title: 'This week’s skin sales',
+        title: 'Weekly skin sale',
         subtitle: (endsAt) =>
             endsAt
-                ? `New LoL skin sales start every ${weekday(endsAt)} at ${formatLocalTime(endsAt)}, shown in your time zone.`
-                : 'New LoL skin sales start every week.',
+                ? `A new weekly LoL skin sale starts every ${weekday(endsAt)} at ${formatLocalTime(endsAt)}, shown in your time zone.`
+                : 'The weekly LoL skin sale rotates every week.',
         sortSales: sortSalesBySkinlineAndName,
         defaultSortLabel: 'Skinline',
     },
@@ -630,7 +630,7 @@ export default function SkinSales() {
                 {allLoaded && visible.length === 0 ? (
                     <EmptyState
                         icon={<LuTag className="size-6" />}
-                        title="There are no skin sales right now"
+                        title="There is no skin sale right now"
                     >
                         <p>
                             No League of Legends skin sales are active at the
@@ -658,7 +658,7 @@ export default function SkinSales() {
                     <SupportCard location="sales" />
                 </CardStack>
 
-                <FAQSection FAQs={page.faqs} title="LoL skin sales FAQ" />
+                <FAQSection FAQs={page.faqs} title="LoL skin sale FAQ" />
             </div>
         </>
     );
@@ -728,20 +728,20 @@ function SaleSchedule({ endsAt, now }: { endsAt: string | null; now: number }) {
                     id="sale-schedule"
                     className="text-2xl font-bold tracking-tight"
                 >
-                    LoL skin sales schedule
+                    LoL skin sale schedule
                 </h2>
                 <p className="text-muted-foreground mt-3 text-sm leading-6">
-                    League of Legends starts new skin sales every week, with
+                    League of Legends starts a new skin sale every week, with
                     discounts usually between 20% and 60%. Riot does not
-                    announce upcoming sales ahead of time, so the easiest way to
+                    announce the next sale ahead of time, so the easiest way to
                     catch a specific skin is to add it to your wishlist. This
-                    page switches to the new sales as soon as they start.
+                    page switches to the new sale as soon as it starts.
                 </p>
             </div>
             {endsAt && (
                 <div className="border-border bg-background/50 rounded-xl border px-5 py-4 md:min-w-56">
                     <p className="text-muted-foreground text-sm font-medium">
-                        Next skin sales in
+                        Next skin sale in
                     </p>
                     <p className="mt-1 text-3xl font-extrabold tabular-nums">
                         {calculateTimeUntilEnd(endsAt, now)}

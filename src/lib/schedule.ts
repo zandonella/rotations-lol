@@ -7,7 +7,7 @@
 
 const DAY = 86_400_000;
 
-// New skin sales start at the same Pacific time all year, so its UTC
+// The weekly skin sale starts at the same Pacific time all year, so its UTC
 // time moves by an hour when daylight saving time starts or ends.
 export const RIOT_TIME_ZONE = 'America/Los_Angeles';
 
@@ -35,9 +35,7 @@ function zoneOffsetMinutes(timestamp: number, timeZone: string): number {
         part('hour'),
         part('minute'),
     );
-    return Math.round(
-        (wallClock - Math.floor(timestamp / 60_000) * 60_000) / 60_000,
-    );
+    return Math.round((wallClock - Math.floor(timestamp / 60_000) * 60_000) / 60_000);
 }
 
 // Next time a rotation resets, given the last end time we know about and

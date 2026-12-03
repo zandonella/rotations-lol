@@ -60,10 +60,10 @@ export default function Wishlist() {
                         <Link to="/catalog">Browse all skins</Link>
                     </Button>
                     <Button asChild variant="outline">
-                        <Link to="/sales">This week’s skin sales</Link>
+                        <Link to="/mythic">Today’s Mythic Shop</Link>
                     </Button>
                     <Button asChild variant="outline">
-                        <Link to="/mythic">Today’s Mythic Shop</Link>
+                        <Link to="/sales">This week’s skin sale</Link>
                     </Button>
                 </div>
             </EmptyState>
@@ -103,7 +103,7 @@ export default function Wishlist() {
                         <SectionHeader
                             title="On sale right now"
                             count={onSale.length}
-                            subtitle="These items from your wishlist are on sale right now or in the Mythic Shop. Each card shows the price and when the offer ends."
+                            subtitle="These items from your wishlist are in the current skin sale or the Mythic Shop. Each card shows the price and when the offer ends."
                         />
                         {renderCards(onSale, true)}
                     </section>

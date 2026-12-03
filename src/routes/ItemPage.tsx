@@ -39,7 +39,7 @@ const HISTORY_PREVIEW = 12;
 
 // How a history row reads inside a sentence.
 const WHERE_IN_SENTENCE: Record<string, string> = {
-    'Skin sale': 'a skin sale',
+    'Weekly skin sale': 'the weekly skin sale',
     'Limited sale': 'a limited sale',
     'Blue Essence Emporium': 'the Blue Essence Emporium',
     'Mythic Shop': 'the Mythic Shop',

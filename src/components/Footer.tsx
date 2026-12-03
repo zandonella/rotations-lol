@@ -11,7 +11,7 @@ const COLUMNS = [
         title: 'Trackers',
         links: [
             { to: '/sales', label: 'LoL Skin Sales' },
-            { to: '/mythic', label: 'Mythic Shop Offers' },
+            { to: '/mythic', label: 'Mythic Shop Rotation' },
             { to: '/sanctum-calculator', label: 'Sanctum Rotation' },
             { to: '/your-shop', label: 'Your Shop Dates' },
         ],
@@ -42,9 +42,10 @@ export default function Footer() {
                     <div className="max-w-sm space-y-4">
                         <Logo />
                         <p className="text-muted-foreground text-sm leading-6">
-                            The League of Legends shop tracker. Check the Mythic
-                            Shop, skin sales, and Sanctum banners at a glance,
-                            and get an email when the skins you want come back.
+                            The League of Legends shop tracker. Check skin
+                            sales, the Mythic Shop, and Sanctum banners at a
+                            glance, and get an email when the skins you want
+                            come back.
                         </p>
                         <div className="flex flex-wrap items-center gap-2">
                             <KofiLink location="footer" variant="compact" />

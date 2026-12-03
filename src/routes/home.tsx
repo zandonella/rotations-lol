@@ -180,7 +180,7 @@ export default function Home() {
                         <ShopPanel
                             to="/sales"
                             tone="gold"
-                            title="Skin sales this week"
+                            title="Skin sale this week"
                             cta="See every skin on sale"
                             loading={loading}
                             count={live.weeklySkins.length}
