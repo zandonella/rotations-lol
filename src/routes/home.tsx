@@ -22,6 +22,7 @@ import type {
 import { calculateTimeUntilEnd, cn, soonestEnd } from '@/lib/utils';
 import { RIOT_TIME_ZONE, ROTATION_DAYS, nextReset } from '@/lib/schedule';
 import { track } from '@/lib/umami';
+import { ALL_ITEM_TYPES } from '@/lib/catalog';
 import { useNow } from '@/hooks/useNow';
 import { PAGES } from '@/content/pages';
 import { itemPath } from '@/content/items';
@@ -33,7 +34,6 @@ import RPIcon from '@/assets/RPIcon.png';
 import MEIcon from '@/assets/MEIcon.png';
 
 const page = PAGES.home;
-const CATALOG_COUNT = '16,000+';
 const LEADERBOARD_SIZE = 50;
 
 type HomeSnapshot = {
@@ -53,31 +53,42 @@ export default function Home() {
     });
     const [loading, setLoading] = useState(true);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
+    // Same item types as the unfiltered catalog page, so both show one total.
+    const [catalogCount, setCatalogCount] = useState<number | null>(null);
 
     useEffect(() => {
         let active = true;
         async function fetchHomeSnapshot() {
-            const [salesResult, mythicResult, sanctumResult, yourShopResult] =
-                await Promise.all([
-                    supabase
-                        .from('CatalogSale')
-                        .select('*, CatalogItem(*, Skinline(*, Universe(*)))')
-                        .eq('IsActive', true)
-                        .eq('Currency', 'RP'),
-                    supabase
-                        .from('MythicSale')
-                        .select('*, CatalogItem(*)')
-                        .eq('IsActive', true),
-                    supabase
-                        .from('SanctumSale')
-                        .select('*, CatalogItem(*)')
-                        .eq('IsActive', true),
-                    supabase
-                        .from('YourShopSale')
-                        .select('*')
-                        .order('SaleStartAt', { ascending: false })
-                        .limit(1),
-                ]);
+            const [
+                salesResult,
+                mythicResult,
+                sanctumResult,
+                yourShopResult,
+                catalogResult,
+            ] = await Promise.all([
+                supabase
+                    .from('CatalogSale')
+                    .select('*, CatalogItem(*, Skinline(*, Universe(*)))')
+                    .eq('IsActive', true)
+                    .eq('Currency', 'RP'),
+                supabase
+                    .from('MythicSale')
+                    .select('*, CatalogItem(*)')
+                    .eq('IsActive', true),
+                supabase
+                    .from('SanctumSale')
+                    .select('*, CatalogItem(*)')
+                    .eq('IsActive', true),
+                supabase
+                    .from('YourShopSale')
+                    .select('*')
+                    .order('SaleStartAt', { ascending: false })
+                    .limit(1),
+                supabase
+                    .from('CatalogItem')
+                    .select('ItemID', { count: 'exact', head: true })
+                    .in('ItemType', ALL_ITEM_TYPES),
+            ]);
 
             if (!active) return;
             if (salesResult.error || mythicResult.error) {
@@ -95,6 +106,7 @@ export default function Home() {
                     ((yourShopResult.data || [])[0] as YourShopSaleRecord) ??
                     null,
             });
+            setCatalogCount(catalogResult.error ? null : catalogResult.count);
             setLoading(false);
         }
 
@@ -254,7 +266,13 @@ export default function Home() {
 
                 <section className="border-border grid gap-px overflow-hidden rounded-2xl border sm:grid-cols-2">
                     <BigStat
-                        value={CATALOG_COUNT}
+                        value={
+                            loading
+                                ? null
+                                : catalogCount
+                                  ? catalogCount.toLocaleString('en-US')
+                                  : '17,000+'
+                        }
                         label="Cosmetics in the catalog"
                     />
                     <BigStat
@@ -581,7 +599,7 @@ function HowItWorks() {
         {
             icon: <LuSearch />,
             title: 'Find the skin you want',
-            body: 'Search more than 16,000 skins, chromas, emotes, and icons, including ones that are not in the shop right now.',
+            body: 'Search more than 17,000 skins, chromas, emotes, and icons, including ones that are not in the shop right now.',
         },
         {
             icon: <LuHeart />,

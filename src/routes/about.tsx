@@ -56,7 +56,7 @@ export default function About() {
                         </li>
                         <li>
                             The <Link to="/catalog">catalog</Link> lists more
-                            than 16,000 cosmetics that you can wishlist for free
+                            than 17,000 cosmetics that you can wishlist for free
                             email alerts.
                         </li>
                     </ul>

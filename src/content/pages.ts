@@ -47,7 +47,7 @@ const homeFAQs: FAQ[] = [
     {
         title: 'What does Rotations.lol track?',
         content:
-            'Rotations.lol is a League of Legends shop tracker. It follows the featured Mythic Shop offers, the weekly skin sale, Sanctum banners, and Your Shop. It also has a searchable catalog of more than 16,000 cosmetics, and every item has its own page with the sales we have recorded for it.',
+            'Rotations.lol is a League of Legends shop tracker. It follows the featured Mythic Shop offers, the weekly skin sale, Sanctum banners, and Your Shop. It also has a searchable catalog of more than 17,000 cosmetics, and every item has its own page with the sales we have recorded for it.',
     },
     {
         title: 'How do I get notified when a skin goes on sale in League of Legends?',
@@ -57,7 +57,7 @@ const homeFAQs: FAQ[] = [
     {
         title: 'Does the catalog include every League of Legends skin?',
         content:
-            'The catalog includes more than 16,000 League of Legends cosmetics, including skins, chromas, emotes, icons, and wards. You can search and wishlist items even when they are not in the current Mythic Shop or skin sale.',
+            'The catalog includes more than 17,000 League of Legends cosmetics, including skins, chromas, emotes, icons, and wards. You can search and wishlist items even when they are not in the current Mythic Shop or skin sale.',
     },
     {
         title: 'Can every item appear in a skin sale or the Mythic Shop?',
@@ -171,7 +171,7 @@ const catalogFAQs: FAQ[] = [
     {
         title: 'Does the catalog include every League of Legends skin?',
         content:
-            'The catalog includes more than 16,000 League of Legends cosmetics, including skins, chromas, emotes, icons, and wards. Legacy and limited skins are included even though many of them rarely return to the store.',
+            'The catalog includes more than 17,000 League of Legends cosmetics, including skins, chromas, emotes, icons, and wards. Legacy and limited skins are included even though many of them rarely return to the store.',
     },
     {
         title: 'How do I find every skin for one champion?',
@@ -355,7 +355,7 @@ export const PAGES = {
         description:
             'Search every League of Legends skin, chroma, emote, icon, and ward. Filter by champion or skinline, see each item’s sale history, and get sale alerts.',
         h1: 'All League of Legends skins and cosmetics',
-        intro: 'Search more than 16,000 League of Legends cosmetics and filter by champion, skinline, or item type. Open any item to see its price and recorded sales, or add it to your wishlist to get an email when it goes on sale.',
+        intro: 'Search more than 17,000 League of Legends cosmetics and filter by champion, skinline, or item type. Open any item to see its price and recorded sales, or add it to your wishlist to get an email when it goes on sale.',
         faqs: catalogFAQs,
         indexable: true,
         priority: '0.80',
