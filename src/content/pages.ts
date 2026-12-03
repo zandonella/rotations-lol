@@ -47,7 +47,7 @@ const homeFAQs: FAQ[] = [
     {
         title: 'What does Rotations.lol track?',
         content:
-            'Rotations.lol is a League of Legends shop tracker. It follows the featured Mythic Shop offers, the weekly skin sale, Sanctum banners, and Your Shop. It also has a searchable catalog of more than 17,000 cosmetics, and every item has its own page with the sales we have recorded for it.',
+            'Rotations.lol is a League of Legends shop tracker. It follows the weekly skin sales, the featured Mythic Shop offers, Sanctum banners, and Your Shop. It also has a searchable catalog of more than 17,000 cosmetics, and every item has its own page with the sales we have recorded for it.',
     },
     {
         title: 'How do I get notified when a skin goes on sale in League of Legends?',
@@ -57,7 +57,7 @@ const homeFAQs: FAQ[] = [
     {
         title: 'Does the catalog include every League of Legends skin?',
         content:
-            'The catalog includes more than 17,000 League of Legends cosmetics, including skins, chromas, emotes, icons, and wards. You can search and wishlist items even when they are not in the current Mythic Shop or skin sale.',
+            'The catalog includes more than 17,000 League of Legends cosmetics, including skins, chromas, emotes, icons, and wards. You can search and wishlist items even when they are not in the current skin sales or the Mythic Shop.',
     },
     {
         title: 'Can every item appear in a skin sale or the Mythic Shop?',
@@ -309,11 +309,11 @@ export const PAGES = {
         path: '/',
         slug: 'home',
         name: 'Home',
-        title: 'LoL Shop Rotation Today | Skin Sale and Mythic Shop Tracker',
+        title: 'LoL Shop Rotation Today | Skin Sales and Mythic Shop Tracker',
         description:
-            'See the weekly LoL skin sale, the featured Mythic Shop offers, and Sanctum banners. Add any skin to your wishlist and get an email when it goes on sale.',
+            'See this week’s LoL skin sales, the featured Mythic Shop offers, and Sanctum banners. Add any skin to your wishlist and get an email when it goes on sale.',
         h1: 'Today’s League of Legends shop rotation',
-        intro: 'Rotations.lol shows the weekly skin sale, the featured Mythic Shop offers, and the Sanctum right now, so you can check the LoL shop without opening the client. Add skins to your wishlist and we will email you when one of them goes on sale.',
+        intro: 'Rotations.lol shows this week’s skin sales, the featured Mythic Shop offers, and the Sanctum right now, so you can check the LoL shop without opening the client. Add skins to your wishlist and we will email you when one of them goes on sale.',
         faqs: homeFAQs,
         indexable: true,
         priority: '1.00',

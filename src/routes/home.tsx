@@ -180,7 +180,7 @@ export default function Home() {
                         <ShopPanel
                             to="/sales"
                             tone="gold"
-                            title="Skin sale this week"
+                            title="Skin sales this week"
                             cta="See every skin on sale"
                             loading={loading}
                             count={live.weeklySkins.length}
@@ -314,11 +314,18 @@ function Hero({
     const { session } = useAuth();
     const { openModal } = useAuthModal();
 
-    // Skin sales are the fully tracked shop, so the preview shows
-    // sale skins and only falls back to featured Mythic offers to fill gaps.
+    // The preview only shows skins. It mixes two sale skins with two
+    // featured Mythic skins, and fills from the other list when one is short.
+    const saleSkins = sales
+        .map((sale) => sale.CatalogItem)
+        .filter((item) => item.ItemType === 1);
+    const mythicSkins = mythic
+        .map((sale) => sale.CatalogItem)
+        .filter((item) => item.ItemType === 1);
+    const saleCount = Math.max(2, 4 - mythicSkins.length);
     const preview: HeroItem[] = [
-        ...sales.slice(0, 4).map((sale) => sale.CatalogItem),
-        ...mythic.slice(0, 4).map((sale) => sale.CatalogItem),
+        ...saleSkins.slice(0, saleCount),
+        ...mythicSkins.slice(0, 4 - Math.min(saleCount, saleSkins.length)),
     ]
         .slice(0, 4)
         .map((item) => ({
