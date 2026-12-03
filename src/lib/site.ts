@@ -2,7 +2,7 @@
 // header, footer, and support card picks them up.
 
 // TODO: replace with the real Ko-fi page before merging.
-export const KOFI_URL = 'https://ko-fi.com/rotationslol';
+export const KOFI_URL = 'https://ko-fi.com/zandonella';
 export const DISCORD_URL = 'https://discord.gg/Fpzg57GMDR';
 export const CONTACT_EMAIL = 'contact@rotations.lol';
 

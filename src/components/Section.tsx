@@ -10,6 +10,12 @@ type SectionHeaderProps = {
     className?: string;
 };
 
+// Groups the short cards that close a page (wishlist prompt, cross links,
+// support) so they read as one block instead of separate sections.
+export function CardStack({ children }: { children: React.ReactNode }) {
+    return <div className="flex flex-col gap-6">{children}</div>;
+}
+
 export function SectionHeader({
     title,
     subtitle,

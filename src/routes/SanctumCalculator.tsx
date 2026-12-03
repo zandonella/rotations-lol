@@ -23,6 +23,7 @@ import CrossLink from '@/components/CrossLink';
 import { FAQSection } from '@/components/FAQAccordion';
 import { SupportCard } from '@/components/Support';
 import {
+    CardStack,
     CountdownChip,
     EmptyState,
     ErrorNotice,
@@ -471,22 +472,24 @@ export default function SanctumCalculator() {
 
                 <AdSlot placement="content" />
 
-                <div className="grid gap-4 md:grid-cols-2">
-                    <CrossLink
-                        to="/mythic"
-                        icon={<LuGem className="size-5" />}
-                        title="Today’s Mythic Shop"
-                        body="Prefer a guaranteed price? See what is in the Mythic Shop rotation right now."
-                    />
-                    <CrossLink
-                        to="/your-shop"
-                        icon={<LuCalendarDays className="size-5" />}
-                        title="When is the next Your Shop?"
-                        body="Check whether Your Shop is live and when the last one ran."
-                    />
-                </div>
+                <CardStack>
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <CrossLink
+                            to="/mythic"
+                            icon={<LuGem className="size-5" />}
+                            title="Today’s Mythic Shop"
+                            body="Prefer a guaranteed price? See what is in the Mythic Shop rotation right now."
+                        />
+                        <CrossLink
+                            to="/your-shop"
+                            icon={<LuCalendarDays className="size-5" />}
+                            title="When is the next Your Shop?"
+                            body="Check whether Your Shop is live and when the last one ran."
+                        />
+                    </div>
 
-                <SupportCard location="sanctum" />
+                    <SupportCard location="sanctum" />
+                </CardStack>
                 <FAQSection FAQs={page.faqs} title="Sanctum FAQ" />
             </div>
         </div>

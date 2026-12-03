@@ -24,6 +24,7 @@ import WishlistCta from '@/components/WishlistCta';
 import { FAQSection } from '@/components/FAQAccordion';
 import { SupportCard } from '@/components/Support';
 import {
+    CardStack,
     CountdownChip,
     EmptyState,
     ErrorNotice,
@@ -60,7 +61,8 @@ type SaleSectionConfig = {
     sortSales: (
         sales: CatalogSaleWithItemRecord[],
     ) => CatalogSaleWithItemRecord[];
-    sortable?: boolean;
+    // Label for the section's own default order in the sort picker.
+    defaultSortLabel: string;
 };
 
 type BlueEssencePagination = {
@@ -126,7 +128,7 @@ const SECTION_CONFIGS: SaleSectionConfig[] = [
                 ? `A new weekly LoL skin sale starts every ${weekday(endsAt)} at ${formatLocalTime(endsAt)}, shown in your time zone.`
                 : 'The weekly LoL skin sale rotates every week.',
         sortSales: sortSalesBySkinlineAndName,
-        sortable: true,
+        defaultSortLabel: 'Skinline',
     },
     {
         id: 'limited',
@@ -134,13 +136,14 @@ const SECTION_CONFIGS: SaleSectionConfig[] = [
         subtitle: () =>
             'Special event discounts that run on their own schedule. Each card shows how long its offer lasts.',
         sortSales: sortSalesBySkinlineAndName,
-        sortable: true,
+        defaultSortLabel: 'Skinline',
     },
     {
         id: 'chromas',
         title: 'Chroma sales',
         subtitle: () => 'Discounted chromas for skins in the current sale.',
         sortSales: sortSalesByName,
+        defaultSortLabel: 'Name',
     },
     {
         id: 'blueEssence',
@@ -150,12 +153,14 @@ const SECTION_CONFIGS: SaleSectionConfig[] = [
                 ? `Skins and chromas for Blue Essence instead of RP. The Emporium closes ${formatLocalDateTime(endsAt)}.`
                 : 'Skins and chromas for Blue Essence instead of RP.',
         sortSales: sortBlueEssenceSales,
+        defaultSortLabel: 'Featured',
     },
     {
         id: 'otherItems',
         title: 'Other items on sale',
         subtitle: () => 'Emotes, icons, wards, and other discounted cosmetics.',
         sortSales: sortSalesByName,
+        defaultSortLabel: 'Name',
     },
 ];
 
@@ -164,7 +169,15 @@ export default function SkinSales() {
     const now = useNow();
     const [sections, setSections] =
         useState<Record<SaleSectionId, SaleSectionState>>(initialSections);
-    const [sortMode, setSortMode] = useState<SortMode>('default');
+    const [sortModes, setSortModes] = useState<Record<SaleSectionId, SortMode>>(
+        {
+            weekly: 'default',
+            limited: 'default',
+            chromas: 'default',
+            blueEssence: 'default',
+            otherItems: 'default',
+        },
+    );
 
     const fetchSalesPage = useCallback(
         async (
@@ -403,18 +416,8 @@ export default function SkinSales() {
     );
 
     const stats = useMemo(() => {
-        const discounted = sections.weekly.sales.filter(
-            (sale) => sale.PercentOff > 0,
-        );
-        const averageDiscount = discounted.length
-            ? Math.round(
-                  discounted.reduce((sum, sale) => sum + sale.PercentOff, 0) /
-                      discounted.length,
-              )
-            : 0;
         return {
             skinCount: sections.weekly.total + sections.limited.total,
-            averageDiscount,
             // Follows the weekly schedule even if the new sale has not been
             // picked up yet.
             weeklyEndsAt: nextReset(
@@ -448,8 +451,8 @@ export default function SkinSales() {
         config: SaleSectionConfig,
         sales: CatalogSaleWithItemRecord[],
     ) {
-        if (!config.sortable || sortMode === 'default')
-            return config.sortSales(sales);
+        const sortMode = sortModes[config.id];
+        if (sortMode === 'default') return config.sortSales(sales);
         if (sortMode === 'discount') {
             return [...sales].sort(
                 (a, b) =>
@@ -485,12 +488,17 @@ export default function SkinSales() {
                         subtitle={config.subtitle(endsAt)}
                         action={
                             <div className="flex flex-wrap items-center gap-2">
-                                {config.sortable && index === 0 && (
-                                    <SortControl
-                                        value={sortMode}
-                                        onChange={setSortMode}
-                                    />
-                                )}
+                                <SortControl
+                                    label={`Sort ${config.title}`}
+                                    defaultLabel={config.defaultSortLabel}
+                                    value={sortModes[config.id]}
+                                    onChange={(mode) =>
+                                        setSortModes((current) => ({
+                                            ...current,
+                                            [config.id]: mode,
+                                        }))
+                                    }
+                                />
                                 {endsAt && !mixedEnds && (
                                     <CountdownChip endsAt={endsAt} now={now} />
                                 )}
@@ -586,18 +594,10 @@ export default function SkinSales() {
                 aside={
                     allLoaded &&
                     stats.skinCount > 0 && (
-                        <dl className="border-border bg-card/60 grid grid-cols-3 gap-px overflow-hidden rounded-xl border backdrop-blur">
+                        <dl className="border-border bg-card/60 grid grid-cols-2 gap-px overflow-hidden rounded-xl border backdrop-blur">
                             <Stat
                                 label="Skins on sale"
                                 value={String(stats.skinCount)}
-                            />
-                            <Stat
-                                label="Average discount"
-                                value={
-                                    stats.averageDiscount
-                                        ? `${stats.averageDiscount}%`
-                                        : 'None'
-                                }
                             />
                             <Stat
                                 label="Sale ends in"
@@ -648,13 +648,15 @@ export default function SkinSales() {
 
                 <SaleSchedule endsAt={stats.weeklyEndsAt} now={now} />
 
-                <WishlistCta
-                    location="sales"
-                    title="Get an email when your skin goes on sale"
-                    body="Skin sales change every week and most skins are only discounted a few times a year. Add the ones you want to your wishlist and we will email you when they are on sale."
-                />
+                <CardStack>
+                    <WishlistCta
+                        location="sales"
+                        title="Get an email when your skin goes on sale"
+                        body="Skin sales change every week and most skins are only discounted a few times a year. Add the ones you want to your wishlist and we will email you when they are on sale."
+                    />
 
-                <SupportCard location="sales" />
+                    <SupportCard location="sales" />
+                </CardStack>
 
                 <FAQSection FAQs={page.faqs} title="LoL skin sale FAQ" />
             </div>
@@ -674,21 +676,25 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function SortControl({
+    label,
+    defaultLabel,
     value,
     onChange,
 }: {
+    label: string;
+    defaultLabel: string;
     value: SortMode;
     onChange: (mode: SortMode) => void;
 }) {
     const options: [SortMode, string][] = [
-        ['default', 'Skinline'],
+        ['default', defaultLabel],
         ['discount', 'Biggest discount'],
         ['price', 'Lowest price'],
     ];
     return (
         <div
             role="group"
-            aria-label="Sort skins"
+            aria-label={label}
             className="bg-muted flex rounded-lg p-0.5 text-xs font-semibold"
         >
             {options.map(([mode, label]) => (

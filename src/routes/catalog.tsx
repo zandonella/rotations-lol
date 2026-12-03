@@ -22,7 +22,7 @@ import AdSlot from '@/components/AdSlot';
 import WishlistCta from '@/components/WishlistCta';
 import { FAQSection } from '@/components/FAQAccordion';
 import { SupportCard } from '@/components/Support';
-import { EmptyState, ErrorNotice } from '@/components/Section';
+import { CardStack, EmptyState, ErrorNotice } from '@/components/Section';
 import { Button } from '@/components/ui/button';
 
 const page = PAGES.catalog;
@@ -267,12 +267,14 @@ export default function Catalog() {
             </div>
 
             <div className="mt-16 flex flex-col gap-16">
-                <WishlistCta
-                    location="catalog"
-                    title="Found a skin you want?"
-                    body="Tap the heart on any skin, chroma, emote, or icon and we will email you when it shows up in a sale or the Mythic Shop."
-                />
-                <SupportCard location="catalog" />
+                <CardStack>
+                    <WishlistCta
+                        location="catalog"
+                        title="Found a skin you want?"
+                        body="Tap the heart on any skin, chroma, emote, or icon and we will email you when it shows up in a sale or the Mythic Shop."
+                    />
+                    <SupportCard location="catalog" />
+                </CardStack>
                 <FAQSection FAQs={page.faqs} title="LoL skin catalog FAQ" />
             </div>
         </div>

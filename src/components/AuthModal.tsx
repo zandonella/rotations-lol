@@ -244,7 +244,7 @@ export default function AuthModal() {
                                         name="confirmPassword"
                                         type="password"
                                         autoComplete="new-password"
-                                        placeholder="Type it again"
+                                        placeholder="Re-enter your password"
                                         required
                                     />
                                 </Field>

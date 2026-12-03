@@ -43,32 +43,6 @@ type HomeSnapshot = {
     yourShop: YourShopSaleRecord | null;
 };
 
-// Average discount across every weekly skin sale on record. Limited sales are
-// left out because most of them are time limited offers at full price.
-async function fetchAverageSkinDiscount(): Promise<number | null> {
-    const pageSize = 1000;
-    let total = 0;
-    let count = 0;
-    for (let from = 0; ; from += pageSize) {
-        const { data, error } = await supabase
-            .from('CatalogSale')
-            .select('PercentOff')
-            .eq('Currency', 'RP')
-            .eq('ItemType', 1)
-            .eq('Limited', false)
-            .gt('PercentOff', 0)
-            .order('SaleID', { ascending: true })
-            .range(from, from + pageSize - 1);
-        if (error) return null;
-        for (const row of data ?? []) {
-            total += row.PercentOff;
-            count += 1;
-        }
-        if (!data || data.length < pageSize) break;
-    }
-    return count > 0 ? Math.round(total / count) : null;
-}
-
 export default function Home() {
     const now = useNow();
     const [snapshot, setSnapshot] = useState<HomeSnapshot>({
@@ -79,9 +53,6 @@ export default function Home() {
     });
     const [loading, setLoading] = useState(true);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
-    const [averageDiscount, setAverageDiscount] = useState<
-        number | null | undefined
-    >(undefined);
 
     useEffect(() => {
         let active = true;
@@ -133,15 +104,9 @@ export default function Home() {
         };
     }, []);
 
-    useEffect(() => {
-        fetchAverageSkinDiscount().then(setAverageDiscount);
-    }, []);
-
     const live = useMemo(() => {
         const weeklySkins = snapshot.sales
-            .filter(
-                (sale) => sale.CatalogItem.ItemType === 1 && !sale.Limited,
-            )
+            .filter((sale) => sale.CatalogItem.ItemType === 1 && !sale.Limited)
             .sort((a, b) => b.PercentOff - a.PercentOff);
         // Only featured offers are tracked, since Riot personalizes the rest.
         const mythicSkins = snapshot.mythic
@@ -215,15 +180,13 @@ export default function Home() {
                             timerLabel="Featured offer ends in"
                             resetsAt={live.mythicEnd}
                             now={now}
-                            items={live.mythicSkins
-                                .slice(0, 5)
-                                .map((sale) => ({
-                                    id: sale.OfferID,
-                                    name: sale.CatalogItem.Name,
-                                    image: sale.CatalogItem.ImageURL,
-                                    price: sale.Price,
-                                    icon: MEIcon,
-                                }))}
+                            items={live.mythicSkins.slice(0, 5).map((sale) => ({
+                                id: sale.OfferID,
+                                name: sale.CatalogItem.Name,
+                                image: sale.CatalogItem.ImageURL,
+                                price: sale.Price,
+                                icon: MEIcon,
+                            }))}
                         />
                         <ShopPanel
                             to="/sales"
@@ -289,7 +252,7 @@ export default function Home() {
 
                 <HowItWorks />
 
-                <section className="border-border grid gap-px overflow-hidden rounded-2xl border sm:grid-cols-3">
+                <section className="border-border grid gap-px overflow-hidden rounded-2xl border sm:grid-cols-2">
                     <BigStat
                         value={CATALOG_COUNT}
                         label="Cosmetics in the catalog"
@@ -304,16 +267,6 @@ export default function Home() {
                                   )
                         }
                         label="Offers in the shop right now"
-                    />
-                    <BigStat
-                        value={
-                            averageDiscount === undefined
-                                ? null
-                                : averageDiscount === null
-                                  ? 'Unknown'
-                                  : `${averageDiscount}%`
-                        }
-                        label="Average discount in the weekly skin sale"
                     />
                 </section>
 

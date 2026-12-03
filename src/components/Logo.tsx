@@ -23,7 +23,7 @@ export default function Logo({
                 alt=""
                 width={32}
                 height={32}
-                className="size-8 rounded-lg shadow-sm ring-1 ring-white/10 transition-transform duration-300 group-hover:-rotate-6"
+                className="size-8 shadow-sm"
             />
             <span className="text-lg font-extrabold tracking-tight">
                 Rotations<span className="text-highlight">.lol</span>

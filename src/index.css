@@ -206,6 +206,23 @@
 }
 
 @layer base {
+    /* Tailwind v4 borders default to currentColor, which shows as a bright
+       outline in dark mode. Bare border utilities use the theme border. */
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-border);
+    }
+
+    /* A modal dialog sets pointer-events: none on body. Password managers
+       such as LastPass inject their autofill popups as children of body, so
+       keep everything except the page itself clickable. */
+    body > *:not(#root) {
+        pointer-events: auto;
+    }
+
     html {
         color-scheme: light;
         scroll-padding-top: 5.5rem;

@@ -15,7 +15,12 @@ import AdSlot from '@/components/AdSlot';
 import WishlistCta from '@/components/WishlistCta';
 import { FAQSection } from '@/components/FAQAccordion';
 import { SupportCard } from '@/components/Support';
-import { EmptyState, ErrorNotice, SectionHeader } from '@/components/Section';
+import {
+    CardStack,
+    EmptyState,
+    ErrorNotice,
+    SectionHeader,
+} from '@/components/Section';
 
 const page = PAGES.leaderboard;
 const LEADERBOARD_SIZE = 50;
@@ -261,9 +266,9 @@ export default function Leaderboard() {
                         </p>
                         <p>
                             Ownership and play rate stats measure what players
-                            already have. Wishlist counts show what players
-                            want to buy, so this list is a good guide to the
-                            skins that sell fastest when they are discounted.
+                            already have. Wishlist counts show what players want
+                            to buy, so this list is a good guide to the skins
+                            that sell fastest when they are discounted.
                         </p>
                         <p>
                             When a ranked item is in the current skin sale or
@@ -273,12 +278,14 @@ export default function Leaderboard() {
                     </div>
                 </section>
 
-                <WishlistCta
-                    location="leaderboard"
-                    title="Waiting for one of these skins?"
-                    body="Add it to your wishlist and it counts toward this leaderboard. You also get an email when it shows up in a skin sale or the Mythic Shop."
-                />
-                <SupportCard location="leaderboard" />
+                <CardStack>
+                    <WishlistCta
+                        location="leaderboard"
+                        title="Waiting for one of these skins?"
+                        body="Add it to your wishlist and it counts toward this leaderboard. You also get an email when it shows up in a skin sale or the Mythic Shop."
+                    />
+                    <SupportCard location="leaderboard" />
+                </CardStack>
                 <FAQSection
                     FAQs={page.faqs}
                     title="Most wishlisted skins FAQ"

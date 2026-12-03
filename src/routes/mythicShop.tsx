@@ -16,6 +16,7 @@ import WishlistCta from '@/components/WishlistCta';
 import { FAQSection } from '@/components/FAQAccordion';
 import { SupportCard } from '@/components/Support';
 import {
+    CardStack,
     CountdownChip,
     EmptyState,
     ErrorNotice,
@@ -117,9 +118,9 @@ export default function MythicShop() {
                 title="No featured Mythic Shop offers right now"
             >
                 <p>
-                    There are no featured Mythic Shop offers live at the
-                    moment. This page updates automatically when Riot adds a
-                    new featured offer, so check back soon.
+                    There are no featured Mythic Shop offers live at the moment.
+                    This page updates automatically when Riot adds a new
+                    featured offer, so check back soon.
                 </p>
             </EmptyState>
         );
@@ -219,20 +220,22 @@ export default function MythicShop() {
                     </p>
                 </section>
 
-                <WishlistCta
-                    location="mythic"
-                    title="Get an email when a Mythic skin comes back"
-                    body="Add the skins you are waiting for to your wishlist. When one of them returns as a featured Mythic Shop offer, we send you an email."
-                />
+                <CardStack>
+                    <WishlistCta
+                        location="mythic"
+                        title="Get an email when a Mythic skin comes back"
+                        body="Add the skins you are waiting for to your wishlist. When one of them returns as a featured Mythic Shop offer, we send you an email."
+                    />
 
-                <CrossLink
-                    to="/sanctum-calculator"
-                    icon={<LuDices className="size-5" />}
-                    title="Sanctum rotation and pity calculator"
-                    body="See the current Sanctum banners and how much RP it takes to reach the guaranteed reward."
-                />
+                    <CrossLink
+                        to="/sanctum-calculator"
+                        icon={<LuDices className="size-5" />}
+                        title="Sanctum rotation and pity calculator"
+                        body="See the current Sanctum banners and how much RP it takes to reach the guaranteed reward."
+                    />
 
-                <SupportCard location="mythic" />
+                    <SupportCard location="mythic" />
+                </CardStack>
 
                 <FAQSection FAQs={page.faqs} title="Mythic Shop FAQ" />
             </div>

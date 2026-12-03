@@ -10,7 +10,7 @@ import AdSlot from '@/components/AdSlot';
 import WishlistCta from '@/components/WishlistCta';
 import { FAQSection } from '@/components/FAQAccordion';
 import { SupportCard } from '@/components/Support';
-import { ErrorNotice, SectionHeader } from '@/components/Section';
+import { CardStack, ErrorNotice, SectionHeader } from '@/components/Section';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const page = PAGES.yourShop;
@@ -115,12 +115,14 @@ export default function YourShop() {
                     </div>
                 </section>
 
-                <WishlistCta
-                    location="your-shop"
-                    title="Skin sales happen every week"
-                    body="Your Shop only opens a few times a year, but the skin sale and the Mythic Shop change every week. Add the skins you want to your wishlist and we will email you when one of them is on sale."
-                />
-                <SupportCard location="your-shop" />
+                <CardStack>
+                    <WishlistCta
+                        location="your-shop"
+                        title="Skin sales happen every week"
+                        body="Your Shop only opens a few times a year, but the skin sale and the Mythic Shop change every week. Add the skins you want to your wishlist and we will email you when one of them is on sale."
+                    />
+                    <SupportCard location="your-shop" />
+                </CardStack>
                 <FAQSection FAQs={page.faqs} title="Your Shop FAQ" />
             </div>
         </div>

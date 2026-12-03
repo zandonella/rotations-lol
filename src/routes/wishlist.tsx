@@ -16,7 +16,7 @@ import PageHeader from '@/components/PageHeader';
 import ItemCard, { ItemGrid, ItemGridSkeleton } from '@/components/itemCard';
 import AdSlot from '@/components/AdSlot';
 import { SupportCard } from '@/components/Support';
-import { EmptyState, SectionHeader } from '@/components/Section';
+import { CardStack, EmptyState, SectionHeader } from '@/components/Section';
 import { Button } from '@/components/ui/button';
 
 const page = PAGES.wishlist;
@@ -136,23 +136,29 @@ export default function Wishlist() {
             />
             <div className="pt-8">{content}</div>
             <div className="mt-16 flex flex-col gap-16">
-                {session && (
-                    <p className="text-muted-foreground flex items-start gap-2 text-sm leading-6">
-                        <LuMail className="mt-1 size-4 shrink-0" aria-hidden />
-                        <span>
-                            Sale alerts are sent to {session.user.email}. You
-                            can change your password or delete your account in{' '}
-                            <Link
-                                to="/settings"
-                                className="text-highlight font-semibold hover:underline"
-                            >
-                                settings
-                            </Link>
-                            .
-                        </span>
-                    </p>
-                )}
-                <SupportCard location="wishlist" />
+                <CardStack>
+                    {session && (
+                        <p className="text-muted-foreground flex items-start gap-2 text-sm leading-6">
+                            <LuMail
+                                className="mt-1 size-4 shrink-0"
+                                aria-hidden
+                            />
+                            <span>
+                                Sale alerts are sent to {session.user.email}.
+                                You can change your password or delete your
+                                account in{' '}
+                                <Link
+                                    to="/settings"
+                                    className="text-highlight font-semibold hover:underline"
+                                >
+                                    settings
+                                </Link>
+                                .
+                            </span>
+                        </p>
+                    )}
+                    <SupportCard location="wishlist" />
+                </CardStack>
             </div>
         </div>
     );
