@@ -336,7 +336,7 @@ function Hero({
                         {page.intro}
                     </p>
 
-                    <div className="mt-8 flex flex-wrap gap-3">
+                    <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                         <Button
                             asChild
                             size="lg"
