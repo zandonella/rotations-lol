@@ -1,7 +1,14 @@
+# Production serving container. It runs stock nginx and never needs a
+# rebuild. The site files and nginx config come from SITE_ROOT on the host,
+# which deploy/release.sh fills and swaps without downtime. See
+# deploy/README.md.
 services:
     rotations-lol:
-        build: .
+        image: nginx:alpine
         container_name: rotations-lol
         restart: unless-stopped
         ports:
             - '3002:80'
+        volumes:
+            - ${SITE_ROOT:-/srv/rotations-lol}/www:/srv/site:ro
+            - ${SITE_ROOT:-/srv/rotations-lol}/nginx:/etc/nginx/conf.d:ro
