@@ -28,23 +28,23 @@ export default function About() {
                 <Prose>
                     <h2>What Rotations.lol does</h2>
                     <p>
-                        League of Legends rotates its store constantly. The
-                        Mythic Shop features new offers regularly, a new skin
-                        sale starts every week, Sanctum banners come and go, and
+                        League of Legends rotates its store constantly. A new
+                        skin sale starts every week, the Mythic Shop features
+                        new offers regularly, Sanctum banners come and go, and
                         Your Shop returns a few times a year. Rotations.lol
                         keeps track of all of it so you can check the shop in a
                         few seconds from any device.
                     </p>
                     <ul>
                         <li>
-                            The <Link to="/mythic">Mythic Shop tracker</Link>{' '}
-                            shows the featured offers that every player sees,
-                            with live countdowns.
-                        </li>
-                        <li>
                             The <Link to="/sales">skin sale page</Link> lists
                             every discounted skin, chroma, and bundle in this
                             week’s sale.
+                        </li>
+                        <li>
+                            The <Link to="/mythic">Mythic Shop tracker</Link>{' '}
+                            shows the featured offers that every player sees,
+                            with live countdowns.
                         </li>
                         <li>
                             The{' '}

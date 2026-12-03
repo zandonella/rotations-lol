@@ -47,7 +47,7 @@ const homeFAQs: FAQ[] = [
     {
         title: 'What does Rotations.lol track?',
         content:
-            'Rotations.lol is a League of Legends shop tracker. It follows the featured Mythic Shop offers, the weekly skin sale, Sanctum banners, and Your Shop. It also has a searchable catalog of more than 17,000 cosmetics, and every item has its own page with the sales we have recorded for it.',
+            'Rotations.lol is a League of Legends shop tracker. It follows the weekly skin sale, the featured Mythic Shop offers, Sanctum banners, and Your Shop. It also has a searchable catalog of more than 17,000 cosmetics, and every item has its own page with the sales we have recorded for it.',
     },
     {
         title: 'How do I get notified when a skin goes on sale in League of Legends?',
@@ -309,11 +309,11 @@ export const PAGES = {
         path: '/',
         slug: 'home',
         name: 'Home',
-        title: 'LoL Shop Rotation Today | Mythic Shop and Skin Sale Tracker',
+        title: 'LoL Skin Sale Tracker and Wishlist Alerts | Rotations.lol',
         description:
-            'See the featured LoL Mythic Shop offers, the weekly skin sale, and Sanctum banners. Add any skin to your wishlist and get an email when it goes on sale.',
-        h1: 'Today’s League of Legends shop rotation',
-        intro: 'Rotations.lol shows the featured Mythic Shop offers, the weekly skin sale, and the Sanctum right now, so you can check the LoL shop without opening the client. Add skins to your wishlist and we will email you when one of them goes on sale.',
+            'Track the weekly League of Legends skin sale, featured Mythic Shop offers, and Sanctum banners. Wishlist any skin and get a free email when it goes on sale.',
+        h1: 'Today’s LoL skin sale and shop rotation',
+        intro: 'Rotations.lol tracks the weekly League of Legends skin sale, the featured Mythic Shop offers, and the Sanctum, so you can check the LoL shop without opening the client. Add skins to your wishlist and we will email you when one of them goes on sale.',
         faqs: homeFAQs,
         indexable: true,
         priority: '1.00',
@@ -325,13 +325,13 @@ export const PAGES = {
         name: 'Mythic Shop',
         title: 'LoL Mythic Shop Featured Offers Today | Rotations.lol',
         description:
-            'See the featured offers in the current LoL Mythic Shop with Mythic Essence prices and live countdowns. Learn why daily and weekly rotations are personalized since Patch 26.22.',
+            'See today’s featured LoL Mythic Shop offers with Mythic Essence prices and live countdowns, and learn why daily and weekly rotations are now personalized.',
         h1: 'Featured LoL Mythic Shop offers',
         intro: 'The featured offers in the current League of Legends Mythic Shop, with their Mythic Essence prices and a live countdown to the end of each offer. These offers are the same for every player, and this page updates automatically when Riot changes them.',
         faqs: mythicFAQs,
         indexable: true,
-        priority: '1.00',
-        changefreq: 'hourly',
+        priority: '0.80',
+        changefreq: 'daily',
     },
     sales: {
         path: '/sales',
@@ -344,7 +344,7 @@ export const PAGES = {
         intro: 'Every League of Legends skin, chroma, and bundle on sale right now, with the sale price, the discount, and the time left before the next weekly sale. The page updates automatically when the sale changes.',
         faqs: salesFAQs,
         indexable: true,
-        priority: '0.90',
+        priority: '1.00',
         changefreq: 'daily',
     },
     catalog: {
@@ -379,7 +379,7 @@ export const PAGES = {
         path: '/your-shop',
         slug: 'your-shop',
         name: 'Your Shop',
-        title: `When Is the Next Your Shop? LoL Your Shop Status ${YEAR}`,
+        title: `LoL Your Shop Dates ${YEAR} | Is Your Shop Live Right Now?`,
         description: `Is League of Legends Your Shop live right now? Check the current status, see when the last Your Shop ran, and learn how My Shop picks your six discounts.`,
         h1: 'Is Your Shop live right now?',
         intro: 'Your Shop, which many players still call My Shop, is the personalized skin sale in League of Legends. This page shows whether it is live right now and switches to a countdown when a new Your Shop opens in the client.',
@@ -408,7 +408,7 @@ export const PAGES = {
         name: 'About',
         title: 'About Rotations.lol | League of Legends Shop Tracker',
         description:
-            'Rotations.lol is an independent League of Legends shop tracker for the Mythic Shop, skin sales, Sanctum banners, and Your Shop, with free wishlist alerts.',
+            'Rotations.lol is an independent League of Legends shop tracker for skin sales, the Mythic Shop, Sanctum banners, and Your Shop, with free wishlist alerts.',
         h1: 'About Rotations.lol',
         intro: 'Rotations.lol is an independent project that tracks League of Legends shop rotations and sends email alerts when the cosmetics you want become available.',
         indexable: true,

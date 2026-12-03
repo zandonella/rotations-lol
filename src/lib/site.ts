@@ -1,7 +1,6 @@
 // Site wide links and navigation. Change external URLs here and every
 // header, footer, and support card picks them up.
 
-// TODO: replace with the real Ko-fi page before merging.
 export const KOFI_URL = 'https://ko-fi.com/zandonella';
 export const DISCORD_URL = 'https://discord.gg/Fpzg57GMDR';
 export const CONTACT_EMAIL = 'contact@rotations.lol';
@@ -12,10 +11,11 @@ export type NavItem = {
     description?: string;
 };
 
-// Ordered by traffic. The Mythic Shop is by far the most visited page.
+// Ordered by priority. The weekly skin sale leads now that only the featured
+// Mythic Shop offers are tracked.
 export const PRIMARY_NAV: NavItem[] = [
-    { to: '/mythic', label: 'Mythic Shop' },
     { to: '/sales', label: 'Skin Sales' },
+    { to: '/mythic', label: 'Mythic Shop' },
     { to: '/catalog', label: 'Catalog' },
     { to: '/wishlist', label: 'Wishlist' },
 ];

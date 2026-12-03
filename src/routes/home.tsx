@@ -178,6 +178,26 @@ export default function Home() {
 
                     <div className="grid gap-4 lg:grid-cols-2">
                         <ShopPanel
+                            to="/sales"
+                            tone="gold"
+                            title="Skin sale this week"
+                            cta="See every skin on sale"
+                            loading={loading}
+                            count={live.weeklySkins.length}
+                            countLabel="skins on sale"
+                            timerLabel="Next sale in"
+                            resetsAt={live.salesReset}
+                            now={now}
+                            items={live.weeklySkins.slice(0, 5).map((sale) => ({
+                                id: sale.SaleID,
+                                name: sale.CatalogItem.Name,
+                                image: sale.CatalogItem.ImageURL,
+                                price: sale.SalePrice,
+                                icon: RPIcon,
+                                discount: sale.PercentOff,
+                            }))}
+                        />
+                        <ShopPanel
                             to="/mythic"
                             tone="mythic"
                             title="Mythic Shop"
@@ -198,26 +218,6 @@ export default function Home() {
                                 image: sale.CatalogItem.ImageURL,
                                 price: sale.Price,
                                 icon: MEIcon,
-                            }))}
-                        />
-                        <ShopPanel
-                            to="/sales"
-                            tone="gold"
-                            title="Skin sale this week"
-                            cta="See every skin on sale"
-                            loading={loading}
-                            count={live.weeklySkins.length}
-                            countLabel="skins on sale"
-                            timerLabel="Next sale in"
-                            resetsAt={live.salesReset}
-                            now={now}
-                            items={live.weeklySkins.slice(0, 5).map((sale) => ({
-                                id: sale.SaleID,
-                                name: sale.CatalogItem.Name,
-                                image: sale.CatalogItem.ImageURL,
-                                price: sale.SalePrice,
-                                icon: RPIcon,
-                                discount: sale.PercentOff,
                             }))}
                         />
                     </div>
@@ -314,9 +314,10 @@ function Hero({
     const { session } = useAuth();
     const { openModal } = useAuthModal();
 
+    // The weekly skin sale leads, since it is what most visitors come for.
     const preview: HeroItem[] = [
-        ...mythic.slice(0, 2).map((sale) => sale.CatalogItem),
         ...sales.slice(0, 2).map((sale) => sale.CatalogItem),
+        ...mythic.slice(0, 2).map((sale) => sale.CatalogItem),
     ]
         .slice(0, 4)
         .map((item) => ({
@@ -342,7 +343,7 @@ function Hero({
                             size="lg"
                             className="h-12 px-6 text-base font-semibold"
                         >
-                            <Link to="/mythic">See today’s Mythic Shop</Link>
+                            <Link to="/sales">See this week’s skin sale</Link>
                         </Button>
                         {session ? (
                             <Button

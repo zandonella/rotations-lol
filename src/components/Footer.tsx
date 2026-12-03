@@ -10,8 +10,8 @@ const COLUMNS = [
     {
         title: 'Trackers',
         links: [
-            { to: '/mythic', label: 'Mythic Shop Rotation' },
             { to: '/sales', label: 'LoL Skin Sales' },
+            { to: '/mythic', label: 'Mythic Shop Offers' },
             { to: '/sanctum-calculator', label: 'Sanctum Rotation' },
             { to: '/your-shop', label: 'Your Shop Dates' },
         ],
