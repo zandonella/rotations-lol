@@ -42,7 +42,7 @@ export default function AnnouncementBanner() {
                         Rotations.lol has a new look.
                     </span>{' '}
                     We would love to hear what you think, so tell us what works
-                    and what does not on the{' '}
+                    and what doesn't on the{' '}
                     <a
                         href={DISCORD_URL}
                         target="_blank"
