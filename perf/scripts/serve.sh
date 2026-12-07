@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Serves ./dist with the repo's nginx.conf in a stock nginx:alpine container
+# on http://localhost:8080. Usage: perf/scripts/serve.sh [port]
+# The image bakes dist/ in (a bind mount of 16k files is slow on Docker Desktop).
+set -euo pipefail
+PORT="${1:-8080}"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+STAGE="$ROOT/perf/.stage"; rm -rf "$STAGE"; mkdir -p "$STAGE"
+cp -r "$ROOT/dist" "$STAGE/dist"
+cp "$ROOT/nginx.conf" "$STAGE/nginx.conf"
+cat > "$STAGE/Dockerfile" <<'DF'
+FROM nginx:alpine
+COPY dist /srv/site/current
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+DF
+docker rm -f perf-nginx >/dev/null 2>&1 || true
+docker build -q -t perf-nginx "$(cygpath -m "$STAGE")" >/dev/null
+docker run -d --rm --name perf-nginx -p "$PORT:80" perf-nginx >/dev/null
+rm -rf "$STAGE"
+for i in $(seq 1 30); do
+  curl -sf "http://localhost:$PORT/" -o /dev/null && { echo "serving on http://localhost:$PORT"; exit 0; }
+  sleep 1
+done
+echo "nginx did not come up" >&2; exit 1
