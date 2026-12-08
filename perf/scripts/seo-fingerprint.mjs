@@ -21,5 +21,5 @@ function walk(d) {
 }
 walk(dist);
 const sm = crypto.createHash('sha256');
-for (const f of ['sitemap.xml', 'sitemap-pages.xml', 'sitemap-items.xml']) sm.update(fs.readFileSync(path.join(dist, f), 'utf8').replace(/<lastmod>[^<]*</lastmod>/g, ''));
+for (const f of ['sitemap.xml', 'sitemap-pages.xml', 'sitemap-items.xml']) sm.update(fs.readFileSync(path.join(dist, f), 'utf8').replace(/<lastmod>[^<]*<[/]lastmod>/g, ''));
 console.log(JSON.stringify({ htmlPages: pages, headHash: h.digest('hex').slice(0, 16), sitemapHash: sm.digest('hex').slice(0, 16) }));

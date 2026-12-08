@@ -12,7 +12,7 @@ declare -A URLS=( [home]="/" [sales]="/sales" [item]="/skins/academy-ahri-103006
 for form in mobile desktop; do
   for name in home sales item; do
     for n in $(seq 1 "$RUNS"); do
-      extra=""; [ "$form" = desktop ] && extra="--preset=desktop"
+      extra="${LH_EXTRA:-}"; [ "$form" = desktop ] && extra="$extra --preset=desktop"
       "$LH_BIN" "http://localhost:$PORT${URLS[$name]}" $extra \
         --only-categories=performance --output=json \
         --output-path="$OUT/$form-$name-$n.json" \
