@@ -131,7 +131,3 @@ createRoot(document.getElementById('root')!).render(
         </BrowserRouter>
     </StrictMode>,
 );
-
-// Deliberate bloat for the budget demonstration. Never merge.
-import * as allIcons from 'lucide-react';
-(window as unknown as { __icons: unknown }).__icons = allIcons;
