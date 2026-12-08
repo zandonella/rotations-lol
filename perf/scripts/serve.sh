@@ -16,8 +16,8 @@ DF
 docker rm -f perf-nginx >/dev/null 2>&1 || true
 docker build -q -t perf-nginx "$(cygpath -m "$STAGE")" >/dev/null
 docker run -d --rm --name perf-nginx -p "$PORT:80" perf-nginx >/dev/null
-rm -rf "$STAGE"
-for i in $(seq 1 30); do
+rm -rf "$STAGE" || true
+for i in $(seq 1 120); do
   curl -sf "http://localhost:$PORT/" -o /dev/null && { echo "serving on http://localhost:$PORT"; exit 0; }
   sleep 1
 done

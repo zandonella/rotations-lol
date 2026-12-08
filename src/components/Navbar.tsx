@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { Suspense, lazy, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import {
     LuChevronDown,
@@ -26,8 +26,23 @@ import { useAuth } from '@/providers/AuthContext';
 import { useAuthModal } from '@/providers/AuthModalContext';
 import { DISCORD_URL, PRIMARY_NAV, TOOLS_NAV } from '@/lib/site';
 import { cn } from '@/lib/utils';
-import AuthModal from './AuthModal';
 import Logo from './Logo';
+
+// The sign in dialog pulls in the form validation library, which public pages
+// never need until someone opens it, so it loads on first use.
+const AuthModal = lazy(() => import('./AuthModal'));
+
+function LazyAuthModal() {
+    const { open } = useAuthModal();
+    const [requested, setRequested] = useState(open);
+    if (open && !requested) setRequested(true);
+    if (!requested) return null;
+    return (
+        <Suspense fallback={null}>
+            <AuthModal />
+        </Suspense>
+    );
+}
 import { KofiLink } from './Support';
 import { ThemeToggle } from './ThemeButton';
 
@@ -82,7 +97,7 @@ export default function Navbar() {
                     </div>
                 </nav>
             </div>
-            <AuthModal />
+            <LazyAuthModal />
         </header>
     );
 }
