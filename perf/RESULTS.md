@@ -1,6 +1,6 @@
 # Rotations.lol front-end performance results
 
-Everything here comes from measurements in `perf/raw/`. Every number is a lab number from a local production build. Nothing is field (CrUX) data. Work stopped early at the owner's request, so Phase 5 (CI size budget) and the DevTools trace were not done (see section 7).
+Everything here comes from measurements in `perf/raw/`. Every number is a lab number from a local production build. Nothing is field (CrUX) data. The DevTools trace was not done (see section 7). Phase 5 is in section 7a.
 
 ## 1. Environment
 
@@ -130,7 +130,7 @@ CLS did not improve (0.379 to 0.401 on mobile) and the change was reverted. The 
 - The overhaul made mobile lab LCP, TBT and sales CLS slightly worse than before it (section 6).
 - Item page CLS (0.38 to 0.41 in the lab) is poor and the cause was not found. It shifted by about 0.02 between sessions with no related code change, which is the level of session-to-session drift.
 - The Lighthouse score for the item page (about 52 under applied mobile throttling) is dominated by that shift.
-- **Not done:** Phase 5 (CI size budget and the deliberate bloat commit), the DevTools performance trace, the Supabase client trimming, and any nginx change. nginx currently serves the entry chunk at about 295 kB because it uses its default gzip level, against 254 kB at gzip -9 and about 222 kB at Brotli. A higher gzip level or Brotli would be a deployment change, so it was not touched and needs the owner's approval.
+- **Not done:** the DevTools performance trace, the Supabase client trimming, and any nginx change. nginx currently serves the entry chunk at about 295 kB because it uses its default gzip level, against 254 kB at gzip -9 and about 222 kB at Brotli. A higher gzip level or Brotli would be a deployment change, so it was not touched and needs the owner's approval.
 - **Not measurable here:** production TTFB and CDN effects, PSI Mobile and Origin field data, the Search Console report, and real user data latency.
 - Production builds use production data. These builds used a local copy synced on 2026-12-07.
 
@@ -159,3 +159,16 @@ node perf/scripts/table.mjs <before.json> <after.json>
 `LH_BIN` points to the Lighthouse 13.7.0 CLI and `CHROME_PATH` to Chrome 158. Raw Lighthouse JSON is in `perf/raw/<label>/`. Build logs are in `perf/build-logs/`. The A, B and P builds were made in temporary git worktrees of `63ef1ae`, `17c69a5` and `b4b3a76`.
 
 Each Lighthouse folder is named by prefix and build. `baseline` and `lazy-auth-modal` are simulated runs. `dt-A`, `dt-B` and `dt-C` are applied, with C actually being the item skeleton build. `dt2-B` and `dt2-D` compare B with the visible prerender build. `p3-P`, `p3-A` and `p3-B` are the Phase 3 set.
+
+## 7a. Phase 5, CI size budget
+
+`perf/budget.json` sets a limit of 230,000 bytes for first-load JavaScript plus CSS of `/` at gzip -9. The current build measures 221.5 kB, so the limit leaves about 4% of headroom. `perf/scripts/check-budget.mjs` reads the built `dist/` and exits non-zero when over budget. `.github/workflows/bundle-budget.yml` runs it on every pull request after `npx vite build`. The workflow has not run on GitHub, because nothing was pushed.
+
+Demonstration, run locally with `npx tsc -b && npx vite build && node perf/scripts/check-budget.mjs dist`.
+
+| Commit | First-load JS + CSS (gzip -9) | Result |
+|---|---|---|
+| `80a7eea` budget added | 221.5 kB | passes, `perf/raw/budget-pass.txt` |
+| `25c6bf2` deliberate bloat (imports every icon eagerly) | 375.2 kB | fails, exit 1, `perf/raw/budget-fail.txt` |
+
+The bloat commit was reverted right after the run. The budget is a lab size check only and says nothing about field performance.
