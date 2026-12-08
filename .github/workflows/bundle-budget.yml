@@ -1,0 +1,21 @@
+name: Bundle size budget
+
+on:
+    pull_request:
+
+jobs:
+    budget:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - run: npx tsc -b && npx vite build
+              env:
+                  VITE_SUPABASE_URL: http://localhost:54321
+                  VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY: ci-placeholder
+            - run: node perf/scripts/check-budget.mjs dist
