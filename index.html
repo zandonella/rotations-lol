@@ -2,92 +2,119 @@
 <html lang="en" class="dark">
     <head>
         <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-        <title>
-            League of Legends Skin Sales Tracker and Mythic Shop | Rotations.lol
+        <!--
+            Tags marked data-static-head are for crawlers that do not run
+            JavaScript. scripts/generateRouteHtml.ts rewrites them per route at
+            build time, and src/main.tsx removes them once React renders its
+            own tags. Keep each attribute order as is, the build script
+            matches on it.
+        -->
+        <title data-static-head>
+            LoL Shop Rotation Today | Skin Sales and Mythic Shop Tracker
         </title>
         <meta
             name="description"
-            content="Track League of Legends skin sales and the Mythic Shop rotation. Search the full cosmetics catalog, wishlist skins, chromas, and more, and get notified when they become available."
+            content="See this week’s LoL skin sales, the featured Mythic Shop offers, and Sanctum banners. Add any skin to your wishlist and get an email when it goes on sale."
+            data-static-head
         />
-        <meta name="robots" content="index, follow" />
-        <link rel="canonical" href="https://rotations.lol/" />
+        <meta
+            name="robots"
+            content="index, follow, max-image-preview:large"
+            data-static-head
+        />
+        <link rel="canonical" href="https://rotations.lol/" data-static-head />
 
+        <meta property="og:type" content="website" data-static-head />
+        <meta property="og:site_name" content="Rotations.lol" data-static-head />
         <meta
             property="og:title"
-            content="League of Legends Skin Sales Tracker and Mythic Shop | Rotations.lol"
+            content="LoL Shop Rotation Today | Skin Sales and Mythic Shop Tracker"
+            data-static-head
         />
         <meta
             property="og:description"
-            content="Track League of Legends skin sales and the Mythic Shop rotation. Search the full cosmetics catalog, wishlist skins, chromas, and more, and get notified when they become available."
+            content="See this week’s LoL skin sales, the featured Mythic Shop offers, and Sanctum banners. Add any skin to your wishlist and get an email when it goes on sale."
+            data-static-head
         />
-
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://rotations.lol/" />
-        <meta property="og:site_name" content="Rotations.lol" />
-
-        <meta property="og:image" content="https://rotations.lol/preview.png" />
+        <meta property="og:url" content="https://rotations.lol/" data-static-head />
+        <meta
+            property="og:image"
+            content="https://rotations.lol/preview.png"
+            data-static-head
+        />
         <meta property="og:image:type" content="image/png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta
             property="og:image:alt"
-            content="Rotations.lol - Track League skin sales and Mythic Shop rotations"
+            content="Rotations.lol preview"
+            data-static-head
         />
 
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta
-            name="twitter:image"
-            content="https://rotations.lol/preview.png"
-        />
-
+        <meta name="twitter:card" content="summary_large_image" data-static-head />
         <meta
             name="twitter:title"
-            content="League of Legends Skin Sales Tracker and Mythic Shop | Rotations.lol"
+            content="LoL Shop Rotation Today | Skin Sales and Mythic Shop Tracker"
+            data-static-head
         />
         <meta
             name="twitter:description"
-            content="Track League of Legends skin sales and the Mythic Shop rotation. Search the full cosmetics catalog, wishlist skins, chromas, and more, and get notified when they become available."
+            content="See this week’s LoL skin sales, the featured Mythic Shop offers, and Sanctum banners. Add any skin to your wishlist and get an email when it goes on sale."
+            data-static-head
         />
+        <meta
+            name="twitter:image"
+            content="https://rotations.lol/preview.png"
+            data-static-head
+        />
+
+        <meta name="theme-color" content="#16141c" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#f7f7f9" media="(prefers-color-scheme: light)" />
+        <meta name="color-scheme" content="dark light" />
+        <meta name="apple-mobile-web-app-title" content="Rotations.lol" />
+
         <link
             rel="icon"
             type="image/png"
-            href="favicon/favicon-96x96.png"
+            href="/favicon/favicon-96x96.png"
             sizes="96x96"
         />
-        <link rel="icon" type="image/svg+xml" href="favicon/favicon.svg" />
-        <link rel="shortcut icon" href="favicon/favicon.ico" />
+        <link rel="icon" type="image/svg+xml" href="/favicon/favicon.svg" />
+        <link rel="shortcut icon" href="/favicon/favicon.ico" />
         <link
             rel="apple-touch-icon"
             sizes="180x180"
-            href="favicon/apple-touch-icon.png"
+            href="/favicon/apple-touch-icon.png"
         />
-        <meta name="apple-mobile-web-app-title" content="Rotations.lol" />
-        <link rel="manifest" href="favicon/site.webmanifest" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-            href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap"
-            rel="stylesheet"
-        />
+        <link rel="manifest" href="/favicon/site.webmanifest" />
+
+        <!-- Item images come from the wsrv.nl image proxy and data from Supabase. -->
+        <link rel="preconnect" href="https://wsrv.nl" crossorigin />
+        <link rel="dns-prefetch" href="https://qyupmavkpeocwhitussr.supabase.co" />
+
+        <!--
+            data-exclude-hash keeps Supabase auth redirects (#access_token=...)
+            out of analytics. Those fragments contain tokens and emails.
+        -->
         <script
             defer
             src="https://umami.rotations.lol/script.js"
             data-website-id="625c126e-e02c-47b7-bb60-ef7d0c97dbb1"
+            data-exclude-hash="true"
         ></script>
 
         <script>
-            if (
-                localStorage.getItem('theme') === undefined ||
-                localStorage.getItem('theme') === null
-            ) {
-                localStorage.setItem('theme', 'dark');
-            }
-
-            if (localStorage.getItem('theme') === 'light') {
-                document.documentElement.classList.remove('dark');
-            }
+            (function () {
+                var theme = 'dark';
+                try {
+                    theme = localStorage.getItem('theme') || 'dark';
+                } catch (e) {}
+                var root = document.documentElement;
+                root.classList.toggle('dark', theme !== 'light');
+                root.style.colorScheme = theme === 'light' ? 'light' : 'dark';
+            })();
         </script>
     </head>
     <body class="bg-background text-foreground">

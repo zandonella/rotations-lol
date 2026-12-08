@@ -69,29 +69,30 @@ export default function PasswordResetForm() {
 
     return (
         <div className="w-full max-w-md">
-            <h1 className="text-left text-xl font-semibold">Reset Password</h1>
             <form
                 onSubmit={handleSubmit}
-                className="mx-auto mt-2 flex w-full max-w-md flex-col gap-4"
+                className="flex w-full flex-col gap-4"
             >
                 <div className="grid gap-3">
-                    <Label htmlFor="password">Password</Label>
+                    <Label htmlFor="password">New password</Label>
                     <Input
                         id="password"
                         type="password"
                         name="password"
-                        placeholder="Enter your new password"
+                        autoComplete="new-password"
+                        placeholder="Enter a new password"
                     />
                 </div>
                 <div className="grid gap-3">
                     <Label htmlFor="confirmPassword">
-                        Confirm New Password
+                        Confirm new password
                     </Label>
                     <Input
                         id="confirmPassword"
                         type="password"
                         name="confirmPassword"
-                        placeholder="Confirm your new password"
+                        autoComplete="new-password"
+                        placeholder="Re-enter your new password"
                     />
                 </div>
 
@@ -104,7 +105,7 @@ export default function PasswordResetForm() {
                 )}
                 {success && (
                     <div className="text-foreground border-chart-3 bg-chart-3/30 rounded border-2 p-2 text-sm">
-                        Password updated successfully!
+                        Your password has been updated.
                     </div>
                 )}
                 <Button
@@ -113,7 +114,7 @@ export default function PasswordResetForm() {
                     type="submit"
                     disabled={loading}
                 >
-                    Update Password
+                    Update password
                 </Button>
             </form>
         </div>

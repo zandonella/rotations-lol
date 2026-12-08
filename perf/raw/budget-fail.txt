@@ -1,0 +1,3 @@
+First-load JS + CSS for /: 375.2 kB gzip -9 (budget 230.0 kB)
+  js   360.5 kB  assets/index-Dku6M3_r.js
+  css    14.6 kB  assets/index-BGEdS6_J.css

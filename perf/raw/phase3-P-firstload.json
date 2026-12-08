@@ -1,0 +1,62 @@
+[
+  {
+    "url": "/",
+    "html": "index.html",
+    "htmlBytes": 4038,
+    "files": [
+      {
+        "kind": "js",
+        "file": "assets/index-DoyVsb0-.js",
+        "raw": 865639,
+        "gzip": 262606,
+        "br": 215431
+      },
+      {
+        "kind": "css",
+        "file": "assets/index-B7nMxbl7.css",
+        "raw": 60471,
+        "gzip": 10396,
+        "br": 8952
+      }
+    ],
+    "total": {
+      "raw": 926110,
+      "gzip": 273002,
+      "br": 224383,
+      "js_gzip": 262606,
+      "css_gzip": 10396,
+      "js_raw": 865639,
+      "css_raw": 60471
+    }
+  },
+  {
+    "url": "/sales",
+    "html": "sales/index.html",
+    "htmlBytes": 4046,
+    "files": [
+      {
+        "kind": "js",
+        "file": "assets/index-DoyVsb0-.js",
+        "raw": 865639,
+        "gzip": 262606,
+        "br": 215431
+      },
+      {
+        "kind": "css",
+        "file": "assets/index-B7nMxbl7.css",
+        "raw": 60471,
+        "gzip": 10396,
+        "br": 8952
+      }
+    ],
+    "total": {
+      "raw": 926110,
+      "gzip": 273002,
+      "br": 224383,
+      "js_gzip": 262606,
+      "css_gzip": 10396,
+      "js_raw": 865639,
+      "css_raw": 60471
+    }
+  }
+]

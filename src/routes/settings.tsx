@@ -15,6 +15,11 @@ import {
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { useState } from 'react';
+import { useAuthModal } from '@/providers/AuthModalContext';
+import { PAGES } from '@/content/pages';
+import Seo from '@/components/Seo';
+import PageHeader from '@/components/PageHeader';
+import { EmptyState } from '@/components/Section';
 import {
     LuKeyRound,
     LuLogOut,
@@ -23,27 +28,48 @@ import {
     LuUser,
 } from 'react-icons/lu';
 
+const page = PAGES.settings;
+
 export default function Settings() {
-    const { session } = useAuth();
+    const { session, loading } = useAuth();
+    const { openModal } = useAuthModal();
+
+    if (!loading && !session) {
+        return (
+            <div className="flex flex-col">
+                <Seo page={page} />
+                <PageHeader page={page} />
+                <div className="pt-8">
+                    <EmptyState
+                        icon={<LuUser className="size-6" />}
+                        title="Sign in to manage your account"
+                    >
+                        <p>
+                            Settings are available once you sign in to your
+                            Rotations.lol account.
+                        </p>
+                        <Button
+                            className="mt-2 cursor-pointer"
+                            onClick={() => openModal('sign-in')}
+                        >
+                            Sign in
+                        </Button>
+                    </EmptyState>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <>
-            <title>Settings | Rotations.lol</title>
+            <Seo page={page} />
 
-            <div className="mx-auto flex max-w-6xl flex-col gap-2 p-4 sm:p-8">
-                <section className="dark:border-border border-b pb-4">
-                    <h1 className="mt-2 max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl">
-                        Settings
-                    </h1>
+            <div className="flex flex-col gap-8">
+                <PageHeader page={page} />
 
-                    <p className="text-muted-foreground mt-2 max-w-2xl text-base leading-7">
-                        Manage your account, password, and display preference.
-                    </p>
-                </section>
-
-                <section className="grid gap-8 lg:grid-cols-2">
+                <section className="grid gap-6 lg:grid-cols-2">
                     <div className="space-y-6">
-                        <div className="border-border bg-card border p-5">
+                        <div className="border-border bg-card rounded-2xl border p-6">
                             <h2 className="text-2xl font-bold tracking-tight">
                                 Account
                             </h2>
@@ -59,8 +85,8 @@ export default function Settings() {
                                             'Not signed in'}
                                     </p>
                                     <p className="text-muted-foreground mt-1 text-sm leading-6">
-                                        This email is used for your wishlist
-                                        alerts.
+                                        Wishlist alerts are sent to this email
+                                        address.
                                     </p>
                                 </div>
                             </div>
@@ -69,7 +95,6 @@ export default function Settings() {
                             icon={
                                 <LuKeyRound className="text-primary size-4" />
                             }
-                            eyebrow="Security"
                             title="Reset password"
                             description="Enter a new password for your account."
                         >
@@ -81,7 +106,6 @@ export default function Settings() {
                     <div className="space-y-6">
                         <SettingsPanel
                             icon={<LuPalette className="text-primary size-4" />}
-                            eyebrow="Appearance"
                             title="Theme"
                             description="Switch between light and dark mode."
                         >
@@ -94,7 +118,6 @@ export default function Settings() {
                         </SettingsPanel>
                         <SettingsPanel
                             icon={<LuLogOut className="text-primary size-4" />}
-                            eyebrow="Session"
                             title="Sign out"
                             description="Sign out of your Rotations.lol account on this device."
                         >
@@ -107,7 +130,6 @@ export default function Settings() {
                             icon={
                                 <LuTrash2 className="text-destructive size-4" />
                             }
-                            eyebrow="Danger zone"
                             title="Delete account"
                             description="Permanently delete your account and wishlist data."
                             danger
@@ -125,21 +147,19 @@ export default function Settings() {
 
 function SettingsPanel({
     icon,
-    eyebrow,
     title,
     description,
     children,
     danger = false,
 }: {
     icon: React.ReactNode;
-    eyebrow: string;
     title: string;
     description: string;
     children: React.ReactNode;
     danger?: boolean;
 }) {
     return (
-        <section className="border-border bg-card border p-5">
+        <section className="border-border bg-card rounded-2xl border p-6">
             <div className="flex items-start gap-3">
                 <span
                     className={
@@ -152,15 +172,11 @@ function SettingsPanel({
                 </span>
 
                 <div>
-                    <p className="text-muted-foreground text-xs font-semibold tracking-[0.22em] uppercase">
-                        {eyebrow}
-                    </p>
-
-                    <h2 className="mt-2 text-2xl font-bold tracking-tight">
+                    <h2 className="text-2xl font-bold tracking-tight">
                         {title}
                     </h2>
 
-                    <p className="text-muted-foreground mt-3 text-sm leading-6">
+                    <p className="text-muted-foreground mt-2 text-sm leading-6">
                         {description}
                     </p>
                 </div>
@@ -181,7 +197,7 @@ function SignOutDialog() {
         <AlertDialog>
             <AlertDialogTrigger asChild>
                 <Button variant="outline" className="cursor-pointer">
-                    Sign Out
+                    Sign out
                 </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -203,7 +219,7 @@ function SignOutDialog() {
                         variant="destructive"
                         className="cursor-pointer"
                     >
-                        Sign Out
+                        Sign out
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
@@ -233,7 +249,7 @@ function DeleteAccountDialog() {
         <AlertDialog>
             <AlertDialogTrigger asChild>
                 <Button variant="destructive" className="cursor-pointer">
-                    Delete Account
+                    Delete account
                 </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -276,7 +292,7 @@ function DeleteAccountDialog() {
                         className="cursor-pointer"
                         disabled={typedConfirmation !== 'DELETE'}
                     >
-                        Delete Account
+                        Delete account
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

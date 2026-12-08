@@ -44,10 +44,20 @@ function DialogOverlay({
     );
 }
 
+// Password manager popups (LastPass, Bitwarden, 1Password) live outside the
+// app root. Interacting with them must not count as leaving the dialog.
+function isOutsideApp(target: EventTarget | null) {
+    if (!(target instanceof Element)) return false;
+    if (target.closest('[data-slot="dialog-overlay"]')) return false;
+    return !document.getElementById('root')?.contains(target);
+}
+
 function DialogContent({
     className,
     children,
     showCloseButton = true,
+    onInteractOutside,
+    onFocusOutside,
     ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
     showCloseButton?: boolean;
@@ -57,6 +67,14 @@ function DialogContent({
             <DialogOverlay />
             <DialogPrimitive.Content
                 data-slot="dialog-content"
+                onInteractOutside={(event) => {
+                    if (isOutsideApp(event.target)) event.preventDefault();
+                    onInteractOutside?.(event);
+                }}
+                onFocusOutside={(event) => {
+                    if (isOutsideApp(event.target)) event.preventDefault();
+                    onFocusOutside?.(event);
+                }}
                 className={cn(
                     'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 border-secondary fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 outline-none sm:max-w-lg',
                     className,

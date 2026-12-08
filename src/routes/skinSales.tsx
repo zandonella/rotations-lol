@@ -1,13 +1,38 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LuTag } from 'react-icons/lu';
 import supabase from '../lib/supabase.ts';
 import type { CatalogSaleWithItemRecord } from '@/lib/types';
-import ItemCard from '@/components/itemCard';
-import { calculateTimeUntilEnd } from '@/lib/utils.ts';
+import ItemCard, { ItemGrid, ItemGridSkeleton } from '@/components/itemCard';
+import {
+    absoluteUrl,
+    calculateTimeUntilEnd,
+    cn,
+    formatLocalDateTime,
+    formatLocalTime,
+    soonestEnd,
+} from '@/lib/utils.ts';
+import { RIOT_TIME_ZONE, ROTATION_DAYS, nextReset } from '@/lib/schedule';
+import { itemPath } from '@/content/items';
 import { useWishlist } from '@/providers/WishlistContext.tsx';
-import FAQAccordion from '@/components/FAQAccordion.tsx';
-import PageTitle from '@/components/PageTitle.tsx';
+import { useNow } from '@/hooks/useNow';
+import { PAGES, pageUrl } from '@/content/pages';
+import Seo from '@/components/Seo';
+import PageHeader from '@/components/PageHeader';
+import JumpNav from '@/components/JumpNav';
+import AdSlot from '@/components/AdSlot';
+import WishlistCta from '@/components/WishlistCta';
+import { FAQSection } from '@/components/FAQAccordion';
+import { SupportCard } from '@/components/Support';
+import {
+    CardStack,
+    CountdownChip,
+    EmptyState,
+    ErrorNotice,
+    SectionHeader,
+} from '@/components/Section';
 import { Button } from '@/components/ui/button.tsx';
 
+const page = PAGES.sales;
 const PAGE_SIZE = 100;
 const CATALOG_SALE_SELECT = '*, CatalogItem!inner(*, Skinline(*, Universe(*)))';
 
@@ -17,6 +42,8 @@ type SaleSectionId =
     | 'chromas'
     | 'blueEssence'
     | 'otherItems';
+
+type SortMode = 'default' | 'discount' | 'price';
 
 type SaleSectionState = {
     sales: CatalogSaleWithItemRecord[];
@@ -30,10 +57,12 @@ type SaleSectionState = {
 type SaleSectionConfig = {
     id: SaleSectionId;
     title: string;
-    subtitle?: string;
-    sortSales?: (
+    subtitle: (endsAt: string | null) => string;
+    sortSales: (
         sales: CatalogSaleWithItemRecord[],
     ) => CatalogSaleWithItemRecord[];
+    // Label for the section's own default order in the sort picker.
+    defaultSortLabel: string;
 };
 
 type BlueEssencePagination = {
@@ -86,68 +115,69 @@ const initialSections = saleSectionIds.reduce(
     {} as Record<SaleSectionId, SaleSectionState>,
 );
 
-const salesFAQs = [
+function weekday(iso: string) {
+    return new Date(iso).toLocaleDateString('en-US', { weekday: 'long' });
+}
+
+const SECTION_CONFIGS: SaleSectionConfig[] = [
     {
-        title: 'What is the League of Legends skin sale rotation?',
-        content:
-            'The skin sale rotation is the set of discounted skins and limited-time store content currently available in League of Legends. These items rotate on a schedule as different skins go on sale.',
+        id: 'weekly',
+        title: 'Weekly skin sale',
+        subtitle: (endsAt) =>
+            endsAt
+                ? `A new weekly LoL skin sale starts every ${weekday(endsAt)} at ${formatLocalTime(endsAt)}, shown in your time zone.`
+                : 'The weekly LoL skin sale rotates every week.',
+        sortSales: sortSalesBySkinlineAndName,
+        defaultSortLabel: 'Skinline',
     },
     {
-        title: 'What skins are on sale in LoL right now?',
-        content:
-            'This page shows the current LoL skin sales, including discounted skins, sale prices, percent off, and rotating store content. It updates automatically so you can always see the latest skin sale rotation.',
+        id: 'limited',
+        title: 'Limited time sales',
+        subtitle: () =>
+            'Special event discounts that run on their own schedule. Each card shows how long its offer lasts.',
+        sortSales: sortSalesBySkinlineAndName,
+        defaultSortLabel: 'Skinline',
     },
     {
-        title: 'How often do League of Legends skin sales update?',
-        content:
-            'League of Legends skin sales update on a regular weekly schedule. Rotations.lol tracks these updates automatically so you can follow the current sale rotation without checking the LoL client.',
+        id: 'chromas',
+        title: 'Chroma sales',
+        subtitle: () => 'Discounted chromas for skins in the current sale.',
+        sortSales: sortSalesByName,
+        defaultSortLabel: 'Name',
     },
     {
-        title: 'What items appear in League of Legends skin sales?',
-        content:
-            'League of Legends skin sales include discounted skins, chromas, and other limited-time store content. Some items may be part of weekly sales, special rotations, or Blue Essence Emporium offers.',
+        id: 'blueEssence',
+        title: 'Blue Essence Emporium',
+        subtitle: (endsAt) =>
+            endsAt
+                ? `Skins and chromas for Blue Essence instead of RP. The Emporium closes ${formatLocalDateTime(endsAt)}.`
+                : 'Skins and chromas for Blue Essence instead of RP.',
+        sortSales: sortBlueEssenceSales,
+        defaultSortLabel: 'Featured',
     },
     {
-        title: 'Can I track LoL skin sales?',
-        content:
-            'Yes. You can wishlist skins and receive an email notification when they appear in a League of Legends skin sale rotation.',
-    },
-    {
-        title: 'Do League of Legends skin sales come back?',
-        content:
-            'Some League of Legends skin sales return in future rotations, but availability is controlled by Riot Games and is not guaranteed. Certain skins may appear rarely or never go on sale.',
-    },
-    {
-        title: 'Does the skin sale rotation include Mythic Shop skins?',
-        content:
-            'No. Mythic Shop skins are part of a separate League of Legends rotation. For Mythic skins, Prestige skins, and mythic content, check the current Mythic Shop rotation.',
-    },
-    {
-        title: 'Do I need an account to track skin sales?',
-        content:
-            'No account is required to browse current League of Legends skin sales. An account is only needed if you want to create a wishlist and get notified when skins go on sale.',
-    },
-    {
-        title: 'Where can I check LoL skin sales today?',
-        content:
-            "You can check the current LoL skin sales on this page. It shows today's League of Legends skin sale rotation, including live discounted skins, chromas, and other rotating offers.",
+        id: 'otherItems',
+        title: 'Other items on sale',
+        subtitle: () => 'Emotes, icons, wards, and other discounted cosmetics.',
+        sortSales: sortSalesByName,
+        defaultSortLabel: 'Name',
     },
 ];
 
-const faqJsonLd = JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: salesFAQs.map((faq) => ({
-        '@type': 'Question',
-        name: faq.title,
-        acceptedAnswer: { '@type': 'Answer', text: faq.content },
-    })),
-});
-
 export default function SkinSales() {
     const { isWishlisted, toggleWishlist } = useWishlist();
+    const now = useNow();
     const [sections, setSections] =
         useState<Record<SaleSectionId, SaleSectionState>>(initialSections);
+    const [sortModes, setSortModes] = useState<Record<SaleSectionId, SortMode>>(
+        {
+            weekly: 'default',
+            limited: 'default',
+            chromas: 'default',
+            blueEssence: 'default',
+            otherItems: 'default',
+        },
+    );
 
     const fetchSalesPage = useCallback(
         async (
@@ -332,7 +362,7 @@ export default function SkinSales() {
             }));
 
             try {
-                const page =
+                const result =
                     sectionId === 'blueEssence'
                         ? await fetchBlueEssencePage(currentState)
                         : await fetchSalesPage(
@@ -344,31 +374,26 @@ export default function SkinSales() {
                     ...previous,
                     [sectionId]: {
                         sales: append
-                            ? [...previous[sectionId].sales, ...page.data]
-                            : page.data,
-                        total: page.total,
+                            ? [...previous[sectionId].sales, ...result.data]
+                            : result.data,
+                        total: result.total,
                         blueEssence:
                             sectionId === 'blueEssence'
-                                ? page.blueEssence
+                                ? result.blueEssence
                                 : previous[sectionId].blueEssence,
                         loading: false,
                         loadingMore: false,
                         error: null,
                     },
                 }));
-            } catch (error) {
-                const message =
-                    error instanceof Error
-                        ? error.message
-                        : 'Failed to load this section.';
-
+            } catch {
                 setSections((previous) => ({
                     ...previous,
                     [sectionId]: {
                         ...previous[sectionId],
                         loading: false,
                         loadingMore: false,
-                        error: message,
+                        error: 'This section could not be loaded right now.',
                     },
                 }));
             }
@@ -382,204 +407,351 @@ export default function SkinSales() {
         });
     }, [loadSectionPage]);
 
-    const sectionConfigs = useMemo<SaleSectionConfig[]>(
-        () => [
-            {
-                id: 'weekly',
-                title: 'Current Weekly Skin Sales',
-                subtitle: 'See each offer for its time remaining.',
-                sortSales: sortSalesBySkinlineAndName,
-            },
-            {
-                id: 'limited',
-                title: 'Limited Skin Sales',
-                sortSales: sortSalesBySkinlineAndName,
-            },
-            {
-                id: 'chromas',
-                title: 'Chroma Sales',
-                sortSales: sortSalesByName,
-            },
-            {
-                id: 'blueEssence',
-                title: 'Blue Essence Emporium',
-                subtitle: 'See each offer for its time remaining.',
-                sortSales: sortBlueEssenceSales,
-            },
-            {
-                id: 'otherItems',
-                title: 'Other Sale Items',
-            },
-        ],
-        [],
+    const allLoaded = saleSectionIds.every((id) => !sections[id].loading);
+    const visible = SECTION_CONFIGS.filter(
+        (config) =>
+            sections[config.id].loading ||
+            sections[config.id].sales.length > 0 ||
+            sections[config.id].error,
     );
 
-    function renderSection(config: SaleSectionConfig, state: SaleSectionState) {
-        const sales = config.sortSales
-            ? config.sortSales(state.sales)
-            : state.sales;
-        const remaining = Math.max(state.total - state.sales.length, 0);
+    const stats = useMemo(() => {
+        return {
+            skinCount: sections.weekly.total + sections.limited.total,
+            // Follows the weekly schedule even if the new sale has not been
+            // picked up yet.
+            weeklyEndsAt: nextReset(
+                soonestEnd(sections.weekly.sales),
+                ROTATION_DAYS.skinSale,
+                now,
+                RIOT_TIME_ZONE,
+            ),
+        };
+    }, [sections, now]);
 
-        if (!state.loading && sales.length === 0 && !state.error) return null;
+    const itemList = useMemo(
+        () => ({
+            '@type': 'ItemList',
+            '@id': `${pageUrl(page)}#weekly-sale`,
+            name: 'League of Legends skins on sale this week',
+            numberOfItems: sections.weekly.total,
+            itemListElement: sections.weekly.sales
+                .slice(0, 30)
+                .map((sale, index) => ({
+                    '@type': 'ListItem',
+                    position: index + 1,
+                    name: sale.CatalogItem.Name,
+                    image: absoluteUrl(sale.CatalogItem.ImageURL),
+                })),
+        }),
+        [sections.weekly],
+    );
+
+    function sortFor(
+        config: SaleSectionConfig,
+        sales: CatalogSaleWithItemRecord[],
+    ) {
+        const sortMode = sortModes[config.id];
+        if (sortMode === 'default') return config.sortSales(sales);
+        if (sortMode === 'discount') {
+            return [...sales].sort(
+                (a, b) =>
+                    b.PercentOff - a.PercentOff ||
+                    a.CatalogItem.Name.localeCompare(b.CatalogItem.Name),
+            );
+        }
+        return [...sales].sort(
+            (a, b) =>
+                a.SalePrice - b.SalePrice ||
+                a.CatalogItem.Name.localeCompare(b.CatalogItem.Name),
+        );
+    }
+
+    function renderSection(config: SaleSectionConfig, index: number) {
+        const state = sections[config.id];
+        const sales = sortFor(config, state.sales);
+        const remaining = Math.max(state.total - state.sales.length, 0);
+        const endsAt =
+            config.id === 'weekly'
+                ? stats.weeklyEndsAt
+                : soonestEnd(state.sales);
+        // Only show a countdown on each card when the section mixes end dates.
+        const mixedEnds =
+            new Set(state.sales.map((sale) => sale.SaleEndAt)).size > 1;
 
         return (
-            <div
-                className="flex w-full flex-col items-center gap-4"
-                key={config.id}
-            >
-                <div className="mt-2 w-full text-center md:text-left">
-                    <h2 className="text-3xl font-bold tracking-tight">
-                        {config.title}
-                    </h2>
-
-                    {config.subtitle && (
-                        <p className="text-muted-foreground mt-1 max-w-xl text-sm leading-6">
-                            {config.subtitle}
-                        </p>
-                    )}
-                </div>
-
-                {state.loading ? (
-                    <SalesSectionSkeleton />
-                ) : (
-                    <>
-                        {sales.length > 0 && (
-                            <div className="grid w-fit grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-                                {sales.map((sale) => {
-                                    const item = sale.CatalogItem;
-                                    const showSalePrice =
-                                        sale.SalePrice !== sale.NormalPrice;
-                                    return (
-                                        <ItemCard
-                                            className="max-w-[250px]"
-                                            key={sale.SaleID}
-                                            name={item.Name}
-                                            itemType={item.ItemType}
-                                            imageUrl={item.ImageURL}
-                                            wishlisted={isWishlisted(
-                                                item.ItemID,
-                                            )}
-                                            onToggleWishlist={() =>
-                                                toggleWishlist(
-                                                    item.ItemID,
-                                                    item.Name,
-                                                    item.ItemType <= 6,
-                                                )
-                                            }
-                                            sale={{
-                                                SaleEndAt:
-                                                    calculateTimeUntilEnd(
-                                                        sale.SaleEndAt,
-                                                    ),
-                                                SalePrice: sale.SalePrice,
-                                                NormalPrice: showSalePrice
-                                                    ? sale.NormalPrice
-                                                    : undefined,
-                                                Currency: sale.Currency,
-                                                PercentOff: sale.PercentOff,
-                                            }}
-                                        />
-                                    );
-                                })}
+            <div key={config.id} className="flex flex-col gap-14">
+                <section id={config.id} className="flex flex-col gap-5">
+                    <SectionHeader
+                        title={config.title}
+                        count={state.loading ? undefined : state.total}
+                        subtitle={config.subtitle(endsAt)}
+                        action={
+                            <div className="flex flex-wrap items-center gap-2">
+                                <SortControl
+                                    label={`Sort ${config.title}`}
+                                    defaultLabel={config.defaultSortLabel}
+                                    value={sortModes[config.id]}
+                                    onChange={(mode) =>
+                                        setSortModes((current) => ({
+                                            ...current,
+                                            [config.id]: mode,
+                                        }))
+                                    }
+                                />
+                                {endsAt && !mixedEnds && (
+                                    <CountdownChip endsAt={endsAt} now={now} />
+                                )}
                             </div>
-                        )}
+                        }
+                    />
 
-                        {state.error && (
-                            <div className="border-destructive bg-destructive/10 text-foreground flex flex-col items-center gap-3 rounded-md border p-3 text-center text-sm">
-                                <p>{state.error}</p>
+                    {state.loading ? (
+                        <ItemGridSkeleton count={index === 0 ? 10 : 5} />
+                    ) : (
+                        <>
+                            {sales.length > 0 && (
+                                <ItemGrid>
+                                    {sales.map((sale, i) => {
+                                        const item = sale.CatalogItem;
+                                        return (
+                                            <ItemCard
+                                                key={sale.SaleID}
+                                                name={item.Name}
+                                                itemType={item.ItemType}
+                                                imageUrl={item.ImageURL}
+                                                href={itemPath(item)}
+                                                subtitle={item.Skinline?.Name}
+                                                wishlisted={isWishlisted(
+                                                    item.ItemID,
+                                                )}
+                                                onToggleWishlist={() =>
+                                                    toggleWishlist(
+                                                        item.ItemID,
+                                                        item.Name,
+                                                        item.ItemType <= 6,
+                                                    )
+                                                }
+                                                now={now}
+                                                priority={index === 0 && i < 4}
+                                                sale={{
+                                                    endsAt: mixedEnds
+                                                        ? sale.SaleEndAt
+                                                        : undefined,
+                                                    price: sale.SalePrice,
+                                                    normalPrice:
+                                                        sale.NormalPrice,
+                                                    currency: sale.Currency,
+                                                    percentOff: sale.PercentOff,
+                                                }}
+                                            />
+                                        );
+                                    })}
+                                </ItemGrid>
+                            )}
+
+                            {state.error && (
+                                <ErrorNotice
+                                    message={state.error}
+                                    onRetry={() =>
+                                        loadSectionPage(config.id, state)
+                                    }
+                                />
+                            )}
+
+                            {!state.error && remaining > 0 && (
                                 <Button
                                     variant="outline"
-                                    size="sm"
+                                    size="lg"
+                                    className="mx-auto cursor-pointer"
                                     onClick={() =>
                                         loadSectionPage(config.id, state)
                                     }
+                                    disabled={state.loadingMore}
                                 >
-                                    Retry
+                                    {state.loadingMore
+                                        ? 'Loading...'
+                                        : `Show ${Math.min(remaining, PAGE_SIZE)} more of ${remaining.toLocaleString()}`}
                                 </Button>
-                            </div>
-                        )}
-
-                        {!state.error && remaining > 0 && (
-                            <Button
-                                variant="outline"
-                                onClick={() =>
-                                    loadSectionPage(config.id, state)
-                                }
-                                disabled={state.loadingMore}
-                            >
-                                {state.loadingMore
-                                    ? 'Loading...'
-                                    : `Load more, ${remaining.toLocaleString()} remaining`}
-                            </Button>
-                        )}
-                    </>
-                )}
+                            )}
+                        </>
+                    )}
+                </section>
+                {(config.id === 'weekly' || config.id === 'chromas') &&
+                    index < visible.length - 1 && (
+                        <AdSlot placement="content" />
+                    )}
             </div>
         );
     }
 
-    const skinContent = (
-        <>
-            {sectionConfigs.map((config) =>
-                renderSection(config, sections[config.id]),
-            )}
-        </>
-    );
-
     return (
         <>
-            <title>
-                League of Legends Current Skin Sale Rotation | Rotations.lol
-            </title>
+            <Seo page={page} jsonLd={[itemList]} />
 
-            <meta
-                name="description"
-                content="View the current League of Legends skin sale rotation, including discounted skins, sale prices, percent off, and limited-time store content."
+            <PageHeader
+                page={page}
+                aside={
+                    allLoaded &&
+                    stats.skinCount > 0 && (
+                        <dl className="border-border bg-card/60 grid grid-cols-2 gap-px overflow-hidden rounded-xl border backdrop-blur">
+                            <Stat
+                                label="Skins on sale"
+                                value={String(stats.skinCount)}
+                            />
+                            <Stat
+                                label="Sale ends in"
+                                value={
+                                    stats.weeklyEndsAt
+                                        ? calculateTimeUntilEnd(
+                                              stats.weeklyEndsAt,
+                                              now,
+                                          )
+                                        : 'Unknown'
+                                }
+                            />
+                        </dl>
+                    )
+                }
             />
 
-            <link rel="canonical" href="https://rotations.lol/sales" />
-
-            <meta
-                property="og:title"
-                content="League of Legends Current Skin Sale Rotation"
-            />
-            <meta
-                property="og:description"
-                content="Track the current League of Legends skin sale rotation."
-            />
-            <meta property="og:type" content="website" />
-            <meta property="og:url" content="https://rotations.lol/sales" />
-
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta
-                name="twitter:title"
-                content="League of Legends Current Skin Sale Rotation"
-            />
-            <meta
-                name="twitter:description"
-                content="Track the current League of Legends skin sale rotation."
-            />
-
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: faqJsonLd }}
-            />
-
-            <div className="mt-4 flex w-full max-w-7xl flex-col items-center gap-4">
-                <PageTitle
-                    title="Current League of Legends Skin Sale Rotation"
-                    description="View the current League of Legends skin sale rotation,
-                    including discounted skins, limited-time skins, chromas,
-                    and other store content. This page updates automatically
-                    so you can track the latest League of Legends skin sales
-                    and wishlist items you want to watch."
+            {allLoaded && (
+                <JumpNav
+                    label="Sale sections"
+                    items={visible.map((config) => ({
+                        id: config.id,
+                        label: config.title,
+                        count: sections[config.id].total,
+                    }))}
                 />
-                {skinContent}
-            </div>
-            <div className="mx-auto mt-6 w-full max-w-3xl rounded-lg">
-                <FAQAccordion FAQs={salesFAQs} />
+            )}
+
+            <div className="mt-8 flex flex-col gap-16">
+                {allLoaded && visible.length === 0 ? (
+                    <EmptyState
+                        icon={<LuTag className="size-6" />}
+                        title="There is no skin sale right now"
+                    >
+                        <p>
+                            No League of Legends skin sales are active at the
+                            moment. A new sale usually starts within a few
+                            minutes of the last one ending.
+                        </p>
+                    </EmptyState>
+                ) : (
+                    <div className="flex flex-col gap-14">
+                        {visible.map((config, index) =>
+                            renderSection(config, index),
+                        )}
+                    </div>
+                )}
+
+                <SaleSchedule endsAt={stats.weeklyEndsAt} now={now} />
+
+                <CardStack>
+                    <WishlistCta
+                        location="sales"
+                        title="Get an email when your skin goes on sale"
+                        body="Skin sales change every week and most skins are only discounted a few times a year. Add the ones you want to your wishlist and we will email you when they are on sale."
+                    />
+
+                    <SupportCard location="sales" />
+                </CardStack>
+
+                <FAQSection FAQs={page.faqs} title="LoL skin sale FAQ" />
             </div>
         </>
+    );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+    return (
+        <div className="bg-card/80 px-4 py-3">
+            <dt className="text-muted-foreground text-xs font-medium">
+                {label}
+            </dt>
+            <dd className="mt-0.5 text-lg font-bold tabular-nums">{value}</dd>
+        </div>
+    );
+}
+
+function SortControl({
+    label,
+    defaultLabel,
+    value,
+    onChange,
+}: {
+    label: string;
+    defaultLabel: string;
+    value: SortMode;
+    onChange: (mode: SortMode) => void;
+}) {
+    const options: [SortMode, string][] = [
+        ['default', defaultLabel],
+        ['discount', 'Biggest discount'],
+        ['price', 'Lowest price'],
+    ];
+    return (
+        <div
+            role="group"
+            aria-label={label}
+            className="bg-muted flex rounded-lg p-0.5 text-xs font-semibold"
+        >
+            {options.map(([mode, label]) => (
+                <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={value === mode}
+                    onClick={() => onChange(mode)}
+                    className={cn(
+                        'cursor-pointer rounded-md px-2.5 py-1.5 whitespace-nowrap transition-colors',
+                        value === mode
+                            ? 'bg-background text-foreground shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground',
+                    )}
+                >
+                    {label}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+function SaleSchedule({ endsAt, now }: { endsAt: string | null; now: number }) {
+    return (
+        <section
+            aria-labelledby="sale-schedule"
+            className="border-border bg-card grid gap-6 rounded-2xl border p-6 sm:p-8 md:grid-cols-[1fr_auto] md:items-center"
+        >
+            <div className="max-w-2xl">
+                <h2
+                    id="sale-schedule"
+                    className="text-2xl font-bold tracking-tight"
+                >
+                    LoL skin sale schedule
+                </h2>
+                <p className="text-muted-foreground mt-3 text-sm leading-6">
+                    League of Legends starts a new skin sale every week, with
+                    discounts usually between 20% and 60%. Riot does not
+                    announce the next sale ahead of time, so the easiest way to
+                    catch a specific skin is to add it to your wishlist. This
+                    page switches to the new sale as soon as it starts.
+                </p>
+            </div>
+            {endsAt && (
+                <div className="border-border bg-background/50 rounded-xl border px-5 py-4 md:min-w-56">
+                    <p className="text-muted-foreground text-sm font-medium">
+                        Next skin sale in
+                    </p>
+                    <p className="mt-1 text-3xl font-extrabold tabular-nums">
+                        {calculateTimeUntilEnd(endsAt, now)}
+                    </p>
+                    <p className="text-muted-foreground mt-1 text-sm">
+                        {formatLocalDateTime(endsAt)}
+                    </p>
+                </div>
+            )}
+        </section>
     );
 }
 
@@ -619,17 +791,4 @@ function sortBlueEssenceSales(sales: CatalogSaleWithItemRecord[]) {
 
         return a.CatalogItem.Name.localeCompare(b.CatalogItem.Name);
     });
-}
-
-function SalesSectionSkeleton() {
-    return (
-        <div className="grid w-fit grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-            {Array.from({ length: 15 }).map((_, i) => (
-                <div
-                    key={i}
-                    className="bg-muted h-[310px] w-[250px] animate-pulse rounded-lg"
-                />
-            ))}
-        </div>
-    );
 }

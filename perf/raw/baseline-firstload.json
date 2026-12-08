@@ -1,0 +1,92 @@
+[
+  {
+    "url": "/",
+    "html": "index.html",
+    "htmlBytes": 11683,
+    "files": [
+      {
+        "kind": "js",
+        "file": "assets/index-BmpRYQjI.js",
+        "raw": 822041,
+        "gzip": 254256,
+        "br": 210124
+      },
+      {
+        "kind": "css",
+        "file": "assets/index-Dbw0i1F1.css",
+        "raw": 81534,
+        "gzip": 14503,
+        "br": 11983
+      }
+    ],
+    "total": {
+      "raw": 903575,
+      "gzip": 268759,
+      "br": 222107,
+      "js_gzip": 254256,
+      "css_gzip": 14503,
+      "js_raw": 822041,
+      "css_raw": 81534
+    }
+  },
+  {
+    "url": "/sales",
+    "html": "sales/index.html",
+    "htmlBytes": 11591,
+    "files": [
+      {
+        "kind": "js",
+        "file": "assets/index-BmpRYQjI.js",
+        "raw": 822041,
+        "gzip": 254256,
+        "br": 210124
+      },
+      {
+        "kind": "css",
+        "file": "assets/index-Dbw0i1F1.css",
+        "raw": 81534,
+        "gzip": 14503,
+        "br": 11983
+      }
+    ],
+    "total": {
+      "raw": 903575,
+      "gzip": 268759,
+      "br": 222107,
+      "js_gzip": 254256,
+      "css_gzip": 14503,
+      "js_raw": 822041,
+      "css_raw": 81534
+    }
+  },
+  {
+    "url": "/skins/academy-ahri-103006",
+    "html": "skins/academy-ahri-103006/index.html",
+    "htmlBytes": 10527,
+    "files": [
+      {
+        "kind": "js",
+        "file": "assets/index-BmpRYQjI.js",
+        "raw": 822041,
+        "gzip": 254256,
+        "br": 210124
+      },
+      {
+        "kind": "css",
+        "file": "assets/index-Dbw0i1F1.css",
+        "raw": 81534,
+        "gzip": 14503,
+        "br": 11983
+      }
+    ],
+    "total": {
+      "raw": 903575,
+      "gzip": 268759,
+      "br": 222107,
+      "js_gzip": 254256,
+      "css_gzip": 14503,
+      "js_raw": 822041,
+      "css_raw": 81534
+    }
+  }
+]

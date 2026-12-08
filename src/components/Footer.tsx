@@ -1,85 +1,107 @@
-import { NavLink } from 'react-router';
+import { Link } from 'react-router';
+import { FaDiscord } from 'react-icons/fa6';
+import { CONTACT_EMAIL, DISCORD_URL } from '@/lib/site';
+import Logo from './Logo';
+import { KofiLink } from './Support';
+
+// Footer links double as internal links for search engines, so every
+// indexable page is reachable from every page.
+const COLUMNS = [
+    {
+        title: 'Trackers',
+        links: [
+            { to: '/sales', label: 'LoL Skin Sales' },
+            { to: '/mythic', label: 'Mythic Shop Rotation' },
+            { to: '/sanctum-calculator', label: 'Sanctum Rotation' },
+            { to: '/your-shop', label: 'Your Shop Dates' },
+        ],
+    },
+    {
+        title: 'Browse',
+        links: [
+            { to: '/catalog', label: 'All LoL Skins' },
+            { to: '/leaderboard', label: 'Most Wishlisted Skins' },
+            { to: '/wishlist', label: 'My Wishlist' },
+        ],
+    },
+    {
+        title: 'Rotations.lol',
+        links: [
+            { to: '/about', label: 'About' },
+            { to: '/privacy', label: 'Privacy Policy' },
+            { to: '/terms', label: 'Terms of Use' },
+        ],
+    },
+];
 
 export default function Footer() {
     return (
-        <footer className="bg-sidebar text-sidebar-foreground border-border/40 w-full border-t">
-            <div className="mx-auto max-w-6xl px-6 py-8">
-                <div className="mx-auto grid max-w-2xl gap-10 md:grid-cols-2">
-                    <div className="space-y-3">
-                        <NavLink
-                            to="/"
-                            className="text-xl font-bold tracking-tight"
-                        >
-                            Rotations<span className="text-primary">.lol</span>
-                        </NavLink>
-                        <p className="text-muted-foreground text-sm">
-                            Track League shop rotations, wishlist items, and get
-                            notified when they appear.
+        <footer className="border-border/70 bg-sidebar text-sidebar-foreground mt-16 w-full border-t">
+            <div className="page-container py-12">
+                <div className="grid gap-10 lg:grid-cols-[1.3fr_2fr]">
+                    <div className="max-w-sm space-y-4">
+                        <Logo />
+                        <p className="text-muted-foreground text-sm leading-6">
+                            The League of Legends shop tracker. Check skin
+                            sales, the Mythic Shop, and Sanctum banners at a
+                            glance, and get an email when the skins you want
+                            come back.
                         </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <KofiLink location="footer" variant="compact" />
+                            <a
+                                href={DISCORD_URL}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="border-border hover:bg-accent inline-flex h-8 items-center gap-2 rounded-md border px-3 text-xs font-semibold transition-colors"
+                            >
+                                <FaDiscord
+                                    className="size-4 text-[#7983f5]"
+                                    aria-hidden
+                                />
+                                Discord
+                            </a>
+                        </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-8 text-sm">
-                        <div className="space-y-3">
-                            <p className="text-foreground font-semibold">
-                                General
-                            </p>
-                            <div className="flex flex-col gap-2">
-                                <NavLink
-                                    to="/about"
-                                    className="text-muted-foreground hover:text-foreground transition-colors"
-                                >
-                                    About
-                                </NavLink>
-                                <a
-                                    href="https://discord.gg/Fpzg57GMDR"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-muted-foreground hover:text-foreground transition-colors"
-                                >
-                                    Discord
-                                </a>
+                    <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+                        {COLUMNS.map((column) => (
+                            <div key={column.title}>
+                                <p className="text-foreground text-sm font-semibold">
+                                    {column.title}
+                                </p>
+                                <ul className="mt-3 space-y-2.5">
+                                    {column.links.map((link) => (
+                                        <li key={link.to}>
+                                            <Link
+                                                to={link.to}
+                                                className="text-muted-foreground hover:text-foreground text-sm transition-colors"
+                                            >
+                                                {link.label}
+                                            </Link>
+                                        </li>
+                                    ))}
+                                    {column.title === 'Rotations.lol' && (
+                                        <li>
+                                            <a
+                                                href={`mailto:${CONTACT_EMAIL}`}
+                                                className="text-muted-foreground hover:text-foreground text-sm transition-colors"
+                                            >
+                                                Contact
+                                            </a>
+                                        </li>
+                                    )}
+                                </ul>
                             </div>
-                        </div>
-
-                        <div className="space-y-3">
-                            <p className="text-foreground font-semibold">
-                                Legal
-                            </p>
-                            <div className="flex flex-col gap-2">
-                                <NavLink
-                                    to="/privacy"
-                                    className="text-muted-foreground hover:text-foreground transition-colors"
-                                >
-                                    Privacy Policy
-                                </NavLink>
-                                <NavLink
-                                    to="/terms"
-                                    className="text-muted-foreground hover:text-foreground transition-colors"
-                                >
-                                    Terms of Use
-                                </NavLink>
-                            </div>
-                        </div>
+                        ))}
                     </div>
                 </div>
 
-                <div className="border-accent-foreground/40 dark:border-border/40 mx-auto mt-6 max-w-3xl border-t pt-6 text-xs">
-                    <p className="text-muted-foreground text-center">
-                        &copy; {new Date().getFullYear()} Rotations.lol. All
-                        rights reserved.
+                <div className="border-border/70 text-muted-foreground mt-10 flex flex-col gap-4 border-t pt-6 text-xs leading-relaxed md:flex-row md:justify-between">
+                    <p className="shrink-0">
+                        &copy; {new Date().getFullYear()} Rotations.lol
                     </p>
-
-                    <p className="text-muted-foreground mt-4 text-center">
-                        Questions or suggestions? Contact us at{' '}
-                        <a
-                            href="mailto:contact@rotations.lol"
-                            className="hover:text-foreground underline underline-offset-2"
-                        >
-                            contact@rotations.lol
-                        </a>
-                    </p>
-
-                    <p className="text-muted-foreground mx-auto mt-4 max-w-2xl text-center leading-relaxed">
+                    <p className="max-w-3xl md:text-right">
                         Rotations.lol isn't endorsed by Riot Games and doesn't
                         reflect the views or opinions of Riot Games or anyone
                         officially involved in producing or managing Riot Games

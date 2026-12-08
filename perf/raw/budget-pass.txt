@@ -1,0 +1,4 @@
+First-load JS + CSS for /: 221.5 kB gzip -9 (budget 230.0 kB)
+  js   206.9 kB  assets/index-CfO0tTlv.js
+  css    14.6 kB  assets/index-BGEdS6_J.css
+OK: within budget

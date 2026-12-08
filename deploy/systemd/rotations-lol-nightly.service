@@ -1,0 +1,11 @@
+# User unit. Installed by the steps in deploy/README.md.
+[Unit]
+Description=Rebuild rotations.lol when the catalog changed
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/rotations/rotations-lol/deploy/nightly.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=45min

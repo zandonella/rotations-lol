@@ -1,9 +1,13 @@
-import { useMythicStatus } from '@/lib/mythicStatus';
-import MythicShopNotice from '@/components/MythicShopNotice';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { LuArrowRight, LuBell, LuCheck, LuSparkles } from 'react-icons/lu';
-import FAQAccordion from '@/components/FAQAccordion';
+import {
+    LuBell,
+    LuCalculator,
+    LuCalendarDays,
+    LuHeart,
+    LuSearch,
+    LuTrophy,
+} from 'react-icons/lu';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/providers/AuthContext';
@@ -12,104 +16,97 @@ import supabase from '@/lib/supabase';
 import type {
     CatalogSaleWithItemRecord,
     MythicSaleWithItemRecord,
+    SanctumSaleWithItemRecord,
+    YourShopSaleRecord,
 } from '@/lib/types';
-import { calculateTimeUntilEnd, cn } from '@/lib/utils';
+import { calculateTimeUntilEnd, cn, soonestEnd } from '@/lib/utils';
+import { RIOT_TIME_ZONE, ROTATION_DAYS, nextReset } from '@/lib/schedule';
+import { track } from '@/lib/umami';
+import { ALL_ITEM_TYPES } from '@/lib/catalog';
+import { useNow } from '@/hooks/useNow';
+import { PAGES } from '@/content/pages';
+import { itemPath } from '@/content/items';
+import Seo from '@/components/Seo';
+import AdSlot from '@/components/AdSlot';
+import { FAQSection } from '@/components/FAQAccordion';
+import { SupportCard } from '@/components/Support';
+import RPIcon from '@/assets/RPIcon.png';
+import MEIcon from '@/assets/MEIcon.png';
+
+const page = PAGES.home;
+const LEADERBOARD_SIZE = 50;
 
 type HomeSnapshot = {
     sales: CatalogSaleWithItemRecord[];
     mythic: MythicSaleWithItemRecord[];
+    sanctum: SanctumSaleWithItemRecord[];
+    yourShop: YourShopSaleRecord | null;
 };
 
-const homeFAQs = [
-    {
-        title: 'What does Rotations.lol track?',
-        content:
-            'Rotations.lol is a League of Legends shop tracker that follows live skin sales, the Mythic Shop, and rotating store content for most cosmetics, not just skins. It also covers Your Shop dates, a most wishlisted leaderboard, and a Sanctum pity calculator, all in one place without opening the LoL client.',
-    },
-    {
-        title: 'Does the catalog include every League of Legends skin?',
-        content:
-            'The catalog includes over 16,000 League of Legends cosmetics, including skins, chromas, emotes, icons, and wards. You can search the full LoL catalog and wishlist items even when they are not currently available in the Mythic Shop or active skin sales.',
-    },
-    {
-        title: 'Can every item appear in a skin sale or the Mythic Shop?',
-        content:
-            'No. League of Legends skin sales and the Mythic Shop use limited rotation pools controlled by Riot Games. Some skins appear frequently, some rarely, and others may never return in a sale or Mythic Shop rotation.',
-    },
-    {
-        title: 'How do I track when a skin goes on sale in League of Legends?',
-        content:
-            'Wishlist any cosmetic in the catalog and you will get an email when it appears in a League of Legends skin sale or the Mythic Shop. Rotations.lol checks these rotations automatically so you do not have to check the LoL store manually.',
-    },
-    {
-        title: 'Do I need an account to use Rotations.lol?',
-        content:
-            'No. You can browse the current Mythic Shop, today’s League of Legends skin sales, and live store rotations without an account. An account is only required if you want to create a wishlist and receive notifications.',
-    },
-    {
-        title: 'Will my wishlist update after I buy a skin in League of Legends?',
-        content:
-            'No. Rotations.lol is not connected to your Riot account and cannot detect purchases. If you buy a skin in League of Legends, it will not be removed from your wishlist automatically.',
-    },
-];
-
-const faqJsonLd = JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: homeFAQs.map((faq) => ({
-        '@type': 'Question',
-        name: faq.title,
-        acceptedAnswer: { '@type': 'Answer', text: faq.content },
-    })),
-});
-
 export default function Home() {
-    const { canShowOffers, paused } = useMythicStatus();
-    const { session } = useAuth();
-    const { openModal } = useAuthModal();
+    const now = useNow();
     const [snapshot, setSnapshot] = useState<HomeSnapshot>({
         sales: [],
         mythic: [],
+        sanctum: [],
+        yourShop: null,
     });
     const [loading, setLoading] = useState(true);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-    const catalogCount = 16000; // Hardcoded catalog count to avoid needing to fetch the entire catalog for the homepage
+    // Same item types as the unfiltered catalog page, so both show one total.
+    const [catalogCount, setCatalogCount] = useState<number | null>(null);
 
     useEffect(() => {
         let active = true;
         async function fetchHomeSnapshot() {
-            setLoading(true);
-            setErrorMsg(null);
-
-            const [salesResult, mythicResult] = await Promise.all([
+            const [
+                salesResult,
+                mythicResult,
+                sanctumResult,
+                yourShopResult,
+                catalogResult,
+            ] = await Promise.all([
                 supabase
                     .from('CatalogSale')
                     .select('*, CatalogItem(*, Skinline(*, Universe(*)))')
                     .eq('IsActive', true)
                     .eq('Currency', 'RP'),
-                canShowOffers
-                    ? supabase
-                          .from('MythicSale')
-                          .select('*, CatalogItem(*)')
-                          .eq('IsActive', true)
-                    : Promise.resolve({ data: [], error: null }),
+                supabase
+                    .from('MythicSale')
+                    .select('*, CatalogItem(*)')
+                    .eq('IsActive', true),
+                supabase
+                    .from('SanctumSale')
+                    .select('*, CatalogItem(*)')
+                    .eq('IsActive', true),
+                supabase
+                    .from('YourShopSale')
+                    .select('*')
+                    .order('SaleStartAt', { ascending: false })
+                    .limit(1),
+                supabase
+                    .from('CatalogItem')
+                    .select('ItemID', { count: 'exact', head: true })
+                    .in('ItemType', ALL_ITEM_TYPES),
             ]);
 
             if (!active) return;
             if (salesResult.error || mythicResult.error) {
-                setSnapshot({ sales: [], mythic: [] });
                 setErrorMsg(
-                    'Live rotation data is temporarily unavailable. You can still browse the catalog and sign up for alerts.',
+                    'The live shop data did not load. Refresh the page to try again.',
                 );
-                setLoading(false);
-                return;
             }
 
             setSnapshot({
-                sales: salesResult.data || [],
-                mythic: mythicResult.data || [],
+                sales: (salesResult.data || []) as CatalogSaleWithItemRecord[],
+                mythic: (mythicResult.data || []) as MythicSaleWithItemRecord[],
+                sanctum: (sanctumResult.data ||
+                    []) as SanctumSaleWithItemRecord[],
+                yourShop:
+                    ((yourShopResult.data || [])[0] as YourShopSaleRecord) ??
+                    null,
             });
+            setCatalogCount(catalogResult.error ? null : catalogResult.count);
             setLoading(false);
         }
 
@@ -117,550 +114,372 @@ export default function Home() {
         return () => {
             active = false;
         };
-    }, [canShowOffers]);
+    }, []);
 
-    const liveData = useMemo(() => {
-        const mythic = canShowOffers ? snapshot.mythic : [];
-        const weeklySales = snapshot.sales.filter(
-            (sale) => !sale.Limited && sale.CatalogItem.ItemType === 1,
-        );
-        const featuredMythic = mythic.filter(
-            (sale) => sale.CatalogItem.ItemType === 1,
-        );
-
-        const salesPreview = [...weeklySales]
-            .sort((a, b) => b.PercentOff - a.PercentOff)
-            .slice(0, 4);
-
-        const mythicPreview = [...featuredMythic]
-            .sort(
-                (a, b) =>
-                    new Date(b.SaleEndAt).getTime() -
-                    new Date(a.SaleEndAt).getTime(),
-            )
-            .slice(0, 4);
-
-        const heroPreview = [...salesPreview, ...mythicPreview]
-            .slice(0, 4)
-            .map((entry) => ({
-                name: entry.CatalogItem.Name,
-                imageUrl: entry.CatalogItem.ImageURL,
-                label:
-                    'PercentOff' in entry
-                        ? `${entry.PercentOff}% off`
-                        : entry.Section,
-            }));
+    const live = useMemo(() => {
+        const weeklySkins = snapshot.sales
+            .filter((sale) => sale.CatalogItem.ItemType === 1 && !sale.Limited)
+            .sort((a, b) => b.PercentOff - a.PercentOff);
+        // Only featured offers are tracked, since Riot personalizes the rest.
+        const mythicSkins = snapshot.mythic
+            .filter((sale) => sale.Section === 'FEATURED')
+            .sort((a, b) => b.Price - a.Price);
+        const yourShop = snapshot.yourShop;
+        const yourShopLive =
+            !!yourShop &&
+            yourShop.IsActive &&
+            Date.parse(yourShop.SaleStartAt) <= now &&
+            now < Date.parse(yourShop.SaleEndAt);
 
         return {
-            salesPreview,
-            mythicPreview,
-            heroPreview,
-            liveSaleCount: snapshot.sales.length,
-            liveMythicCount: mythic.length,
-            catalogCount,
-            nextSaleEnding: getSoonestEnding(snapshot.sales),
-            nextMythicEnding: getSoonestEnding(mythic),
+            weeklySkins,
+            mythicSkins,
+            salesReset: nextReset(
+                soonestEnd(weeklySkins),
+                ROTATION_DAYS.skinSale,
+                now,
+                RIOT_TIME_ZONE,
+            ),
+            mythicEnd: soonestEnd(
+                mythicSkins.filter((sale) => Date.parse(sale.SaleEndAt) > now),
+            ),
+            yourShopLive,
+            yourShopEnd: yourShopLive ? yourShop!.SaleEndAt : null,
         };
-    }, [snapshot, canShowOffers]);
+    }, [snapshot, now]);
 
     return (
         <>
-            <title>League Skin Sales, Mythic Shop Alerts, and Wishlists</title>
+            <Seo page={page} />
 
-            <meta
-                name="description"
-                content="Track current League of Legends skin sales, the Mythic Shop, and Your Shop dates. Wishlist any cosmetic and get an email alert the moment it comes back."
+            <Hero
+                loading={loading}
+                mythic={live.mythicSkins}
+                sales={live.weeklySkins}
             />
 
-            <link rel="canonical" href="https://rotations.lol/" />
-
-            <meta
-                property="og:title"
-                content="League Skin Sales, Mythic Shop Alerts, and Wishlists"
-            />
-            <meta
-                property="og:description"
-                content="A simple way to watch live League rotations and get email alerts when the cosmetics you want show up."
-            />
-            <meta property="og:type" content="website" />
-            <meta property="og:url" content="https://rotations.lol/" />
-
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta
-                name="twitter:title"
-                content="League Skin Sales, Mythic Shop Alerts, and Wishlists"
-            />
-            <meta
-                name="twitter:description"
-                content="Sign up for wishlist alerts and keep up with current League skin sales and Mythic Shop rotations."
-            />
-
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: faqJsonLd }}
-            />
-
-            <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-2 sm:px-8 lg:py-4">
-                <section className="dark:border-border grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)] lg:items-start">
-                    <div className="flex flex-col items-start">
-                        <span className="text-muted-foreground mb-5 inline-flex items-center gap-2 text-xs font-semibold tracking-[0.18em] uppercase">
-                            The League of Legends shop tracker
-                        </span>
-
-                        <h1 className="max-w-2xl text-4xl font-bold tracking-tight xl:text-5xl">
-                            Never miss the skin you've been waiting for.
-                        </h1>
-
-                        <p className="text-muted-foreground mt-5 max-w-2xl text-base leading-7">
-                            Rotations.lol watches the League of Legends store so
-                            you don't have to. Skins, chromas, emotes, and
-                            nearly every other cosmetic are tracked across sales
-                            and the Mythic Shop. Wishlist what you want and
-                            we'll email you the moment it shows up.
-                        </p>
-
-                        <div className="mt-7 flex flex-wrap gap-3">
-                            {session ? (
-                                <Button asChild size="lg" className="px-6">
-                                    <Link to="/wishlist">Open My Wishlist</Link>
-                                </Button>
-                            ) : (
-                                <Button
-                                    size="lg"
-                                    className="cursor-pointer px-6"
-                                    onClick={() => openModal('sign-up')}
-                                >
-                                    Create Free Account
-                                </Button>
-                            )}
-
-                            <Button
-                                asChild
-                                size="lg"
-                                variant="outline"
-                                className="px-6"
-                            >
-                                <Link to="/catalog">Browse Catalog</Link>
-                            </Button>
-                        </div>
-
-                        <div className="mt-5 ml-1 flex flex-wrap gap-4 text-sm">
-                            <Link
-                                to="/sales"
-                                className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 font-semibold transition-colors"
-                            >
-                                View current sales
-                                <LuArrowRight className="size-4" />
-                            </Link>
-                            <Link
-                                to="/mythic"
-                                className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 font-semibold transition-colors"
-                            >
-                                View Mythic Shop
-                                <LuArrowRight className="size-4" />
-                            </Link>
-                        </div>
-
-                        <div className="mt-8 max-w-xl space-y-3">
-                            <BenefitLine text="Wishlist skins, chromas, emotes, icons, wards, and more." />
-                            <BenefitLine text="Get an email the moment a wishlisted item rotates into the shop." />
-                            <BenefitLine text="Check live sales without opening the client." />
-                        </div>
-                    </div>
-
-                    <HeroPreview
-                        loading={loading}
-                        errorMsg={errorMsg}
-                        items={liveData.heroPreview}
-                    />
-                </section>
-
-                <section className="dark:border-border grid gap-6 border-b pb-8 sm:grid-cols-3">
-                    <BigStat
-                        label="Items tracked"
-                        value={`${Math.floor(liveData.catalogCount / 1000) * 1000}+`}
-                        loading={loading}
-                        detail="Full League of Legends cosmetics catalog, searchable and wishlist-ready."
-                    />
-
-                    <BigStat
-                        label="Live sale items"
-                        value={String(liveData.liveSaleCount)}
-                        loading={loading}
-                        detail="Skins currently on sale, pulled from the live store rotation."
-                    />
-
-                    <BigStat
-                        label="Mythic offers"
-                        value={
-                            canShowOffers
-                                ? String(liveData.liveMythicCount)
-                                : paused
-                                  ? 'Paused'
-                                  : 'Checking'
-                        }
-                        loading={loading}
-                        detail={
-                            canShowOffers
-                                ? 'Current Mythic Shop offerings, including Prestige and daily rotating content.'
-                                : 'Mythic listings are unavailable while we verify shop status.'
-                        }
-                    />
-                </section>
-
-                <section className="dark:border-border grid gap-10 border-b pb-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,0.9fr)]">
-                    <div>
-                        <p className="text-muted-foreground text-xs font-semibold tracking-[0.22em] uppercase">
-                            Why people use Rotations.lol
-                        </p>
-                        <h2 className="mt-2 text-3xl font-bold tracking-tight">
-                            Built for people tired of checking the shop.
-                        </h2>
-                        <p className="text-muted-foreground mt-4 max-w-2xl text-base leading-7">
-                            Stop checking the shop "just in case." See what's
-                            live, wishlist what you want from the catalog, and
-                            let notifications handle the rest.
-                        </p>
-
-                        <div className="mt-8 grid gap-6 sm:grid-cols-3">
-                            <ValueColumn
-                                title="Browse the catalog"
-                                body="Find skins, chromas, and cosmetics even when they are not in the current rotation."
-                            />
-                            <ValueColumn
-                                title="Build your wishlist"
-                                body="Track only what you care about instead of scanning the entire store every time."
-                            />
-                            <ValueColumn
-                                title="Get notified"
-                                body="Receive an email when a wishlisted item shows up in a sale or Mythic Shop rotation."
-                            />
-                        </div>
-                    </div>
-
-                    <ConversionPanel sessionActive={!!session} />
-                </section>
-
-                <section className="dark:border-border border-b pb-14">
-                    <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <p className="text-muted-foreground text-xs font-semibold tracking-[0.22em] uppercase">
-                                Live now
-                            </p>
-                            <h2 className="mt-2 text-3xl font-bold tracking-tight">
-                                See what is currently in rotation.
-                            </h2>
-                        </div>
-                        <p className="text-muted-foreground max-w-xl text-sm leading-6">
-                            A small preview of live sales and Mythic Shop items,
-                            pulled from the current League store rotation.
-                        </p>
-                    </div>
-
-                    {errorMsg ? (
-                        <div className="border-destructive/40 bg-destructive/10 border p-4 text-sm">
-                            {errorMsg}
-                        </div>
-                    ) : (
-                        <div className="grid gap-4 md:grid-cols-2">
-                            <FeatureShowcase
-                                title="Current Sale Rotation"
-                                subtitle="Weekly discounts and limited-time offers. See each offer for its time remaining."
-                                href="/sales"
-                                tone="gold"
-                                loading={loading}
-                                timerLabel={liveData.nextSaleEnding}
-                                items={liveData.salesPreview}
-                            />
-                            {canShowOffers ? (
-                                <FeatureShowcase
-                                    title="Current Mythic Shop"
-                                    subtitle="Mythic skins, Prestige skins, and rotating offers. End times vary by offer."
-                                    href="/mythic"
-                                    tone="violet"
-                                    loading={loading}
-                                    timerLabel={liveData.nextMythicEnding}
-                                    items={liveData.mythicPreview}
-                                />
-                            ) : (
-                                <MythicShopNotice compact />
-                            )}
-                        </div>
-                    )}
-                </section>
-
-                <section className="dark:border-border border-b pb-14">
-                    <p className="text-muted-foreground text-xs font-semibold tracking-[0.22em] uppercase">
-                        More tools
-                    </p>
-                    <h2 className="mt-2 text-3xl font-bold tracking-tight">
-                        Go beyond the current rotation.
+            <div className="flex flex-col gap-16 sm:gap-20">
+                <section
+                    aria-labelledby="live-now"
+                    className="flex flex-col gap-6"
+                >
+                    <h2
+                        id="live-now"
+                        className="text-3xl font-bold tracking-tight"
+                    >
+                        What is in the LoL shop today
                     </h2>
-                    <p className="text-muted-foreground mt-4 max-w-2xl text-base leading-7">
-                        Rotations.lol also answers the questions players ask
-                        between rotations, from when Your Shop returns to what
-                        Sanctum pulls actually cost.
-                    </p>
 
-                    <div className="mt-8 grid gap-6 sm:grid-cols-3">
-                        <ToolColumn
-                            title="Most Wishlisted"
-                            href="/leaderboard"
-                            body="The top 20 skins the community is waiting on, ranked by live wishlist counts."
+                    {errorMsg && (
+                        <p className="border-border bg-card text-muted-foreground rounded-xl border p-4 text-sm">
+                            {errorMsg}
+                        </p>
+                    )}
+
+                    <div className="grid gap-4 lg:grid-cols-2">
+                        <ShopPanel
+                            to="/sales"
+                            tone="gold"
+                            title="Skin sales this week"
+                            cta="See every skin on sale"
+                            loading={loading}
+                            count={live.weeklySkins.length}
+                            countLabel="skins on sale"
+                            timerLabel="Next sale in"
+                            resetsAt={live.salesReset}
+                            now={now}
+                            items={live.weeklySkins.slice(0, 5).map((sale) => ({
+                                id: sale.SaleID,
+                                name: sale.CatalogItem.Name,
+                                image: sale.CatalogItem.ImageURL,
+                                price: sale.SalePrice,
+                                icon: RPIcon,
+                                discount: sale.PercentOff,
+                            }))}
                         />
-                        <ToolColumn
-                            title="Your Shop Dates"
-                            href="/your-shop"
-                            body="See if Your Shop is live right now, plus every confirmed and expected date."
+                        <ShopPanel
+                            to="/mythic"
+                            tone="mythic"
+                            title="Mythic Shop"
+                            cta="See the full Mythic Shop"
+                            loading={loading}
+                            count={live.mythicSkins.length}
+                            countLabel={
+                                live.mythicSkins.length === 1
+                                    ? 'featured offer'
+                                    : 'featured offers'
+                            }
+                            timerLabel="Featured offer ends in"
+                            resetsAt={live.mythicEnd}
+                            now={now}
+                            items={live.mythicSkins.slice(0, 5).map((sale) => ({
+                                id: sale.OfferID,
+                                name: sale.CatalogItem.Name,
+                                image: sale.CatalogItem.ImageURL,
+                                price: sale.Price,
+                                icon: MEIcon,
+                            }))}
                         />
-                        <ToolColumn
-                            title="Sanctum Calculator"
-                            href="/sanctum-calculator"
-                            body="Estimate your odds, pity, and expected cost before rolling on a Sanctum banner."
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+                        <ToolCard
+                            to="/sanctum-calculator"
+                            icon={<LuCalculator />}
+                            title="Sanctum rotation"
+                            status={
+                                loading
+                                    ? null
+                                    : snapshot.sanctum.length > 0
+                                      ? `${snapshot.sanctum.length} ${snapshot.sanctum.length === 1 ? 'banner' : 'banners'} live`
+                                      : 'No banners live'
+                            }
+                            body="Current banners, pity limits, and what a guaranteed pull costs in RP."
+                        />
+                        <ToolCard
+                            to="/your-shop"
+                            icon={<LuCalendarDays />}
+                            title="Your Shop"
+                            status={
+                                loading
+                                    ? null
+                                    : live.yourShopLive && live.yourShopEnd
+                                      ? `Live, ends in ${calculateTimeUntilEnd(live.yourShopEnd, now)}`
+                                      : 'Not live right now'
+                            }
+                            highlight={live.yourShopLive}
+                            body="Whether Your Shop is open and how the personal discounts work."
+                        />
+                        <ToolCard
+                            to="/leaderboard"
+                            icon={<LuTrophy />}
+                            title="Most wishlisted"
+                            status={`Top ${LEADERBOARD_SIZE} skins`}
+                            body="The skins Rotations.lol users are waiting for most."
                         />
                     </div>
                 </section>
 
-                <section className="w-full">
-                    <div className="mb-3 text-center">
-                        <h2 className="text-xl font-semibold">FAQ</h2>
-                    </div>
+                <AdSlot placement="content" />
 
-                    <div className="mx-auto max-w-2xl rounded-lg">
-                        <FAQAccordion FAQs={homeFAQs} />
-                    </div>
+                <HowItWorks />
 
-                    <div className="mt-6 flex justify-center">
-                        <Link
-                            to="/about"
-                            className="text-muted-foreground hover:text-foreground text-sm font-semibold underline underline-offset-4"
-                        >
-                            Read more on the About page
-                        </Link>
-                    </div>
+                <section className="border-border grid gap-px overflow-hidden rounded-2xl border sm:grid-cols-2">
+                    <BigStat
+                        value={
+                            loading
+                                ? null
+                                : catalogCount
+                                  ? catalogCount.toLocaleString('en-US')
+                                  : '17,000+'
+                        }
+                        label="Cosmetics in the catalog"
+                    />
+                    <BigStat
+                        value={
+                            loading
+                                ? null
+                                : String(
+                                      live.mythicSkins.length +
+                                          snapshot.sales.length,
+                                  )
+                        }
+                        label="Offers in the shop right now"
+                    />
                 </section>
+
+                <SupportCard location="home" />
+
+                <FAQSection FAQs={page.faqs} />
             </div>
         </>
     );
 }
 
-function HeroPreview({
-    loading,
-    errorMsg,
-    items,
-}: {
-    loading: boolean;
-    errorMsg: string | null;
-    items: { name: string; imageUrl: string; label: string }[];
-}) {
-    return (
-        <div className="dark:border-border border-t pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-            <p className="text-muted-foreground text-xs font-semibold tracking-[0.22em] uppercase">
-                Live from the current rotation
-            </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight">
-                What's in the shop right now.
-            </h2>
-
-            <div className="mt-6 grid grid-cols-2 gap-3">
-                {loading
-                    ? Array.from({ length: 4 }).map((_, index) => (
-                          <Skeleton key={index} className="aspect-[1.15/1]" />
-                      ))
-                    : items.map((item) => (
-                          <div
-                              key={item.name}
-                              className="group dark:border-border/70 relative aspect-[1.15/1] overflow-hidden border"
-                          >
-                              <img
-                                  src={item.imageUrl}
-                                  alt={item.name}
-                                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-                              <div className="absolute inset-x-0 bottom-0 p-3">
-                                  <span className="bg-background/85 text-foreground inline-flex px-2 py-1 text-[11px] font-semibold tracking-[0.12em] uppercase">
-                                      {item.label}
-                                  </span>
-                                  <p className="mt-2 line-clamp-2 text-sm font-semibold text-white">
-                                      {item.name}
-                                  </p>
-                              </div>
-                          </div>
-                      ))}
-            </div>
-
-            {errorMsg && (
-                <p className="text-muted-foreground mt-4 text-sm">{errorMsg}</p>
-            )}
-        </div>
-    );
-}
-
-function BigStat({
-    label,
-    value,
-    detail,
-    loading,
-}: {
-    label: string;
-    value: string;
-    detail: string;
-    loading: boolean;
-}) {
-    return (
-        <div className="dark:border-border border-t pt-4">
-            <p className="text-muted-foreground text-xs font-semibold tracking-[0.18em] uppercase">
-                {label}
-            </p>
-            <div className="mt-3">
-                {loading ? (
-                    <Skeleton className="h-10 w-28 sm:h-12 sm:w-36" />
-                ) : (
-                    <p className="text-4xl font-bold tracking-tight sm:text-5xl">
-                        {value}
-                    </p>
-                )}
-            </div>
-            <p className="text-muted-foreground mt-3 max-w-sm text-sm leading-6">
-                {detail}
-            </p>
-        </div>
-    );
-}
-
-function ToolColumn({
-    title,
-    href,
-    body,
-}: {
-    title: string;
+type HeroItem = {
+    name: string;
+    image: string;
     href: string;
-    body: string;
+};
+
+function Hero({
+    loading,
+    mythic,
+    sales,
+}: {
+    loading: boolean;
+    mythic: MythicSaleWithItemRecord[];
+    sales: CatalogSaleWithItemRecord[];
 }) {
-    return (
-        <Link
-            to={href}
-            className="dark:border-border group border-t pt-4 transition-colors"
-        >
-            <h3 className="group-hover:text-primary inline-flex items-center gap-2 text-lg font-semibold transition-colors">
-                {title}
-                <LuArrowRight className="size-4" />
-            </h3>
-            <p className="text-muted-foreground mt-3 text-sm leading-6">
-                {body}
-            </p>
-        </Link>
-    );
-}
-
-function ValueColumn({ title, body }: { title: string; body: string }) {
-    return (
-        <div className="dark:border-border border-t pt-4">
-            <h3 className="text-lg font-semibold">{title}</h3>
-            <p className="text-muted-foreground mt-3 text-sm leading-6">
-                {body}
-            </p>
-        </div>
-    );
-}
-
-function ConversionPanel({ sessionActive }: { sessionActive: boolean }) {
+    const { session } = useAuth();
     const { openModal } = useAuthModal();
 
+    // The preview only shows skins. It mixes two sale skins with two
+    // featured Mythic skins, and fills from the other list when one is short.
+    const saleSkins = sales
+        .map((sale) => sale.CatalogItem)
+        .filter((item) => item.ItemType === 1);
+    const mythicSkins = mythic
+        .map((sale) => sale.CatalogItem)
+        .filter((item) => item.ItemType === 1);
+    const saleCount = Math.max(2, 4 - mythicSkins.length);
+    const preview: HeroItem[] = [
+        ...saleSkins.slice(0, saleCount),
+        ...mythicSkins.slice(0, 4 - Math.min(saleCount, saleSkins.length)),
+    ]
+        .slice(0, 4)
+        .map((item) => ({
+            name: item.Name,
+            image: item.ImageURL,
+            href: itemPath(item),
+        }));
+
     return (
-        <div className="dark:border-border border-t pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-            <p className="text-muted-foreground text-xs font-semibold tracking-[0.22em] uppercase">
-                Why create an account
-            </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight">
-                Stop checking. Start getting notified.
-            </h2>
-            <p className="text-muted-foreground mt-3 text-sm leading-6">
-                Browsing shows you what is live today. An account makes sure you
-                don't miss what shows up next.
-            </p>
+        <section className="hero-glow relative -mx-4 mb-14 overflow-hidden px-4 pt-10 pb-12 sm:-mx-6 sm:px-6 sm:pt-16 lg:mb-20">
+            <div className="grid items-center gap-10 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:gap-12">
+                <div>
+                    <h1 className="max-w-2xl text-4xl leading-[1.05] font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+                        {page.h1}
+                    </h1>
+                    <p className="text-muted-foreground mt-5 max-w-xl text-base leading-7 sm:text-lg">
+                        {page.intro}
+                    </p>
 
-            <div className="mt-5 space-y-3">
-                <BenefitRow text="Wishlist the skins and cosmetics you are waiting on." />
-                <BenefitRow text="Get an email when they show up in a sale or Mythic Shop rotation." />
-                <BenefitRow text="Never check the store manually again." />
-            </div>
+                    <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                        <Button
+                            asChild
+                            size="lg"
+                            className="h-12 px-6 text-base font-semibold"
+                        >
+                            <Link to="/sales">See this week’s skin sales</Link>
+                        </Button>
+                        {session ? (
+                            <Button
+                                asChild
+                                size="lg"
+                                variant="outline"
+                                className="h-12 px-6 text-base"
+                            >
+                                <Link to="/wishlist">
+                                    <LuHeart /> My wishlist
+                                </Link>
+                            </Button>
+                        ) : (
+                            <Button
+                                size="lg"
+                                variant="outline"
+                                className="h-12 cursor-pointer px-6 text-base"
+                                onClick={() => {
+                                    track('cta_signup_click', {
+                                        location: 'home-hero',
+                                    });
+                                    openModal('sign-up');
+                                }}
+                            >
+                                <LuBell /> Get sale alerts
+                            </Button>
+                        )}
+                    </div>
+                </div>
 
-            <div className="mt-6 flex flex-wrap gap-3">
-                {sessionActive ? (
-                    <Button asChild className="px-5">
-                        <Link to="/wishlist">Go to Wishlist</Link>
-                    </Button>
-                ) : (
-                    <Button
-                        className="cursor-pointer px-5"
-                        onClick={() => openModal('sign-up')}
+                {(loading || preview.length > 0) && (
+                    <div
+                        className="relative hidden w-full sm:block xl:ml-auto xl:max-w-md"
+                        aria-hidden={loading}
                     >
-                        <LuBell className="size-4" />
-                        Get Notified for Free
-                    </Button>
+                        {/* A row of four below the text up to 1280px, then a
+                            staggered 2x2 beside it. */}
+                        <div className="grid grid-cols-4 gap-3 sm:gap-4 xl:grid-cols-2">
+                            {loading
+                                ? Array.from({ length: 4 }).map((_, index) => (
+                                      <Skeleton
+                                          key={index}
+                                          className={cn(
+                                              'aspect-square rounded-2xl',
+                                              index % 2 === 1 &&
+                                                  'xl:translate-y-6',
+                                          )}
+                                      />
+                                  ))
+                                : preview.map((item, index) => (
+                                      <Link
+                                          key={item.href}
+                                          to={item.href}
+                                          className={cn(
+                                              'group block',
+                                              index % 2 === 1 &&
+                                                  'xl:translate-y-6',
+                                          )}
+                                      >
+                                          <div className="border-border/60 aspect-square overflow-hidden rounded-2xl border shadow-lg">
+                                              <img
+                                                  src={item.image}
+                                                  alt={item.name}
+                                                  width={380}
+                                                  height={380}
+                                                  fetchPriority={
+                                                      index < 2
+                                                          ? 'high'
+                                                          : 'auto'
+                                                  }
+                                                  className="size-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                                              />
+                                          </div>
+                                          <p className="text-muted-foreground group-hover:text-foreground mt-2 truncate text-sm font-medium transition-colors">
+                                              {item.name}
+                                          </p>
+                                      </Link>
+                                  ))}
+                        </div>
+                    </div>
                 )}
-
-                <Button asChild variant="outline" className="px-5">
-                    <Link to="/catalog">Browse Catalog</Link>
-                </Button>
             </div>
-        </div>
+        </section>
     );
 }
 
-function BenefitLine({ text }: { text: string }) {
-    return (
-        <div className="flex items-start gap-3">
-            <span className="bg-primary/15 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full">
-                <LuCheck className="text-primary size-3.5" />
-            </span>
-            <p className="text-sm leading-6">{text}</p>
-        </div>
-    );
-}
+type PanelItem = {
+    id: string;
+    name: string;
+    image: string;
+    price: number;
+    icon: string;
+    discount?: number;
+};
 
-function BenefitRow({ text }: { text: string }) {
-    return (
-        <div className="dark:border-border flex items-start gap-3 border-b py-3">
-            <span className="bg-primary/15 mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full">
-                <LuBell className="text-primary size-3.5" />
-            </span>
-            <p className="text-sm leading-6">{text}</p>
-        </div>
-    );
-}
-
-function FeatureShowcase({
-    title,
-    subtitle,
-    href,
+function ShopPanel({
+    to,
     tone,
+    title,
+    cta,
     loading,
+    count,
+    countLabel,
     timerLabel,
+    resetsAt,
+    now,
     items,
 }: {
+    to: string;
+    tone: 'gold' | 'mythic';
     title: string;
-    subtitle: string;
-    href: string;
-    tone: 'gold' | 'violet';
+    cta: string;
     loading: boolean;
+    count: number;
+    countLabel: string;
     timerLabel: string;
-    items: Array<CatalogSaleWithItemRecord | MythicSaleWithItemRecord>;
+    resetsAt: string | null;
+    now: number;
+    items: PanelItem[];
 }) {
-    const toneClasses =
-        tone === 'gold'
-            ? 'from-primary/15 via-card to-card'
-            : 'from-chart-5/15 via-card to-card';
-
     return (
         <Link
-            to={href}
+            to={to}
             className={cn(
-                'group border-border/70 border bg-gradient-to-br p-5 transition-all duration-300',
-                'hover:border-primary/60 hover:shadow-[0_0_25px_0_hsl(var(--primary)/0.35)]',
-                toneClasses,
+                'group bg-card flex flex-col gap-5 rounded-2xl border p-5 transition-colors sm:p-6',
+                tone === 'mythic'
+                    ? 'border-mythic/30 hover:border-mythic/60'
+                    : 'border-primary/25 hover:border-primary/55',
             )}
         >
             <div className="flex items-start justify-between gap-4">
@@ -668,51 +487,207 @@ function FeatureShowcase({
                     <h3 className="text-xl font-bold tracking-tight">
                         {title}
                     </h3>
-                    <p className="text-muted-foreground mt-2 max-w-md text-sm leading-6">
-                        {subtitle}
+                    <p className="text-muted-foreground mt-1 text-sm">
+                        {loading
+                            ? 'Loading live data'
+                            : `${count} ${countLabel}`}
                     </p>
                 </div>
-                <span className="text-muted-foreground group-hover:text-foreground hidden text-sm font-semibold transition-colors sm:inline">
-                    Open
-                </span>
+                {resetsAt && !loading && (
+                    <div
+                        className="text-right"
+                        title={new Date(resetsAt).toLocaleString()}
+                    >
+                        <p className="text-muted-foreground text-xs">
+                            {timerLabel}
+                        </p>
+                        <p className="text-lg font-bold tabular-nums">
+                            {calculateTimeUntilEnd(resetsAt, now)}
+                        </p>
+                    </div>
+                )}
             </div>
 
-            <div className="mt-4 flex items-center gap-2 text-sm font-semibold">
-                <LuSparkles className="text-primary size-4" />
-                {loading ? 'Loading live timer...' : timerLabel}
-            </div>
-
-            <div className="mt-5 grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-5 gap-2">
                 {loading
-                    ? Array.from({ length: 4 }).map((_, index) => (
-                          <Skeleton key={index} className="aspect-square" />
+                    ? Array.from({ length: 5 }).map((_, index) => (
+                          <Skeleton
+                              key={index}
+                              className="aspect-square rounded-lg"
+                          />
                       ))
-                    : items.slice(0, 4).map((item) => (
-                          <div
-                              key={item.CatalogItem.Name}
-                              className="dark:border-border/70 bg-card overflow-hidden border"
-                          >
-                              <img
-                                  src={item.CatalogItem.ImageURL}
-                                  alt={item.CatalogItem.Name}
-                                  className="aspect-square h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-                              />
+                    : items.map((item) => (
+                          <div key={item.id} className="min-w-0">
+                              <div className="border-border/60 aspect-square overflow-hidden rounded-lg border">
+                                  <img
+                                      src={item.image}
+                                      alt={item.name}
+                                      width={160}
+                                      height={160}
+                                      loading="lazy"
+                                      decoding="async"
+                                      className="size-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                                  />
+                              </div>
+                              <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold tabular-nums">
+                                  <img
+                                      src={item.icon}
+                                      alt=""
+                                      className="size-3.5"
+                                  />
+                                  {item.price.toLocaleString('en-US')}
+                                  {!!item.discount && (
+                                      <span className="text-muted-foreground font-medium">
+                                          -{item.discount}%
+                                      </span>
+                                  )}
+                              </p>
                           </div>
                       ))}
+            </div>
+
+            <span
+                className={cn(
+                    'mt-auto text-sm font-semibold group-hover:underline',
+                    tone === 'mythic' ? 'text-mythic' : 'text-highlight',
+                )}
+            >
+                {cta}
+            </span>
+        </Link>
+    );
+}
+
+function ToolCard({
+    to,
+    icon,
+    title,
+    status,
+    body,
+    highlight = false,
+}: {
+    to: string;
+    icon: React.ReactNode;
+    title: string;
+    status: string | null;
+    body: string;
+    highlight?: boolean;
+}) {
+    return (
+        <Link
+            to={to}
+            className="border-border bg-card hover:border-primary/40 flex items-center gap-4 rounded-2xl border p-4 transition-colors sm:flex-col sm:items-start sm:gap-3 sm:p-5"
+        >
+            <span className="bg-muted text-foreground flex size-10 shrink-0 items-center justify-center rounded-xl [&_svg]:size-5">
+                {icon}
+            </span>
+            <div>
+                <h3 className="font-semibold">{title}</h3>
+                {status === null ? (
+                    <Skeleton className="mt-1.5 h-4 w-28" />
+                ) : (
+                    <p
+                        className={cn(
+                            'mt-0.5 text-sm font-semibold',
+                            highlight ? 'text-success' : 'text-highlight',
+                        )}
+                    >
+                        {status}
+                    </p>
+                )}
+                <p className="text-muted-foreground mt-2 hidden text-sm leading-6 sm:block">
+                    {body}
+                </p>
             </div>
         </Link>
     );
 }
 
-function getSoonestEnding(items: Array<{ SaleEndAt: string }>): string {
-    if (items.length === 0) {
-        return 'No live timer';
-    }
+function HowItWorks() {
+    const { session } = useAuth();
+    const { openModal } = useAuthModal();
+    const steps = [
+        {
+            icon: <LuSearch />,
+            title: 'Find the skin you want',
+            body: 'Search more than 17,000 skins, chromas, emotes, and icons, including ones that are not in the shop right now.',
+        },
+        {
+            icon: <LuHeart />,
+            title: 'Add it to your wishlist',
+            body: 'You can save up to 50 items. All you need is an email address, and you never connect your Riot account.',
+        },
+        {
+            icon: <LuBell />,
+            title: 'Get an email when it is on sale',
+            body: 'When something on your list goes on sale or returns as a featured Mythic Shop offer, we send you one email about it.',
+        },
+    ];
 
-    const soonest = [...items].sort(
-        (a, b) =>
-            new Date(a.SaleEndAt).getTime() - new Date(b.SaleEndAt).getTime(),
-    )[0];
+    return (
+        <section aria-labelledby="how-it-works" className="flex flex-col gap-8">
+            <h2
+                id="how-it-works"
+                className="max-w-2xl text-3xl font-bold tracking-tight text-balance"
+            >
+                Get an email when a skin you want goes on sale
+            </h2>
+            <ul className="grid gap-4 md:grid-cols-3">
+                {steps.map((step) => (
+                    <li
+                        key={step.title}
+                        className="border-border bg-card rounded-2xl border p-6"
+                    >
+                        <span className="bg-muted text-foreground flex size-11 items-center justify-center rounded-xl [&_svg]:size-5">
+                            {step.icon}
+                        </span>
+                        <h3 className="mt-4 text-lg font-semibold">
+                            {step.title}
+                        </h3>
+                        <p className="text-muted-foreground mt-2 text-sm leading-6">
+                            {step.body}
+                        </p>
+                    </li>
+                ))}
+            </ul>
+            <div className="flex flex-wrap gap-3">
+                {session ? (
+                    <Button asChild size="lg">
+                        <Link to="/catalog">Find skins to wishlist</Link>
+                    </Button>
+                ) : (
+                    <Button
+                        size="lg"
+                        className="cursor-pointer"
+                        onClick={() => {
+                            track('cta_signup_click', {
+                                location: 'home-how-it-works',
+                            });
+                            openModal('sign-up');
+                        }}
+                    >
+                        Create a free account
+                    </Button>
+                )}
+                <Button asChild size="lg" variant="outline">
+                    <Link to="/catalog">Browse the catalog</Link>
+                </Button>
+            </div>
+        </section>
+    );
+}
 
-    return calculateTimeUntilEnd(soonest.SaleEndAt);
+function BigStat({ value, label }: { value: string | null; label: string }) {
+    return (
+        <div className="bg-card px-6 py-7">
+            {value === null ? (
+                <Skeleton className="h-10 w-24" />
+            ) : (
+                <p className="text-4xl font-extrabold tracking-tight tabular-nums">
+                    {value}
+                </p>
+            )}
+            <p className="text-muted-foreground mt-2 text-sm">{label}</p>
+        </div>
+    );
 }

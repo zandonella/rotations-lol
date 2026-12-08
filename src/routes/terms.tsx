@@ -1,103 +1,96 @@
-import { useEffect } from 'react';
+import { PAGES } from '@/content/pages';
+import { CONTACT_EMAIL } from '@/lib/site';
+import Seo from '@/components/Seo';
+import PageHeader from '@/components/PageHeader';
+import Prose from '@/components/Prose';
+
+const page = PAGES.terms;
+const LAST_UPDATED = 'March 22, 2026';
 
 export default function Terms() {
-    useEffect(() => {
-        scrollTo(0, 0);
-    }, []);
-
     return (
-        <div className="mx-auto max-w-3xl space-y-10 px-6">
-            <section className="space-y-4">
-                <div className="space-y-1">
-                    <h1 className="text-3xl font-bold tracking-tight">
-                        Terms of Use
-                    </h1>
-                    <p className="font-bold">Last updated: March 22, 2026</p>
-                </div>
-                <p className="text-muted-foreground leading-relaxed">
-                    Welcome to Rotations.lol. These Terms of Use explain the
-                    rules for using the site and its features.
-                </p>
-                <p className="text-muted-foreground leading-relaxed">
+        <div className="flex flex-col">
+            <Seo page={page} />
+            <PageHeader
+                page={page}
+                description={
+                    <>
+                        {page.intro}{' '}
+                        <span className="text-foreground font-semibold">
+                            Last updated {LAST_UPDATED}.
+                        </span>
+                    </>
+                }
+            />
+
+            <Prose className="pt-10">
+                <p>
                     By accessing or using Rotations.lol, you agree to these
                     terms.
                 </p>
-            </section>
 
-            <section className="space-y-3">
-                <h2 className="text-xl font-semibold">1. Use of the Site</h2>
+                <h2>1. Use of the site</h2>
 
-                <p className="text-muted-foreground leading-relaxed">
+                <p>
                     Rotations.lol is provided as a tool to track item rotations
                     and receive notifications. You agree to use the site only
                     for its intended purpose and in a way that does not
                     interfere with its normal operation.
                 </p>
 
-                <p className="text-muted-foreground leading-relaxed">
+                <p>
                     You may not attempt to gain unauthorized access to the site,
                     disrupt its functionality, or use it in a way that could
                     harm the service or other users.
                 </p>
-            </section>
 
-            <section className="space-y-3">
-                <h2 className="text-xl font-semibold">2. Accounts</h2>
+                <h2>2. Accounts</h2>
 
-                <p className="text-muted-foreground leading-relaxed">
-                    Some features require an account.
-                </p>
-                <p className="text-muted-foreground leading-relaxed">
+                <p>Some features require an account.</p>
+                <p>
                     You are responsible for maintaining the security of your
                     account and for any activity that occurs under it. You
                     should keep your login information private and notify us if
                     you believe your account has been compromised.
                 </p>
-                <p className="text-muted-foreground leading-relaxed">
+                <p>
                     We reserve the right to suspend or remove accounts that
                     violate these terms or misuse the service.
                 </p>
-            </section>
 
-            <section className="space-y-3">
-                <h2 className="text-xl font-semibold">
-                    3. Service Availability
-                </h2>
+                <h2>3. Service availability</h2>
 
-                <p className="text-muted-foreground leading-relaxed">
+                <p>
                     We aim to keep the site available and functioning properly,
                     but we do not guarantee that it will always be available,
                     uninterrupted, or error-free.
                 </p>
-                <p className="text-muted-foreground leading-relaxed">
+                <p>
                     The site and its features may change, be updated, or be
                     removed at any time.
                 </p>
-            </section>
 
-            <section className="space-y-3">
-                <h2 className="text-xl font-semibold">4. Data and Accuracy</h2>
+                <h2>4. Data and accuracy</h2>
 
-                <p className="text-muted-foreground leading-relaxed">
+                <p>
                     Rotations.lol provides information about item rotations and
                     availability, but we cannot guarantee that all data is
                     always accurate or up to date.
                 </p>
-                <p className="text-muted-foreground leading-relaxed">
+                <p>
                     This site operates independently and is not affiliated with
-                    or endorsed by Riot Games. All game-related content, names,
+                    or endorsed by Riot Games. All game related content, names,
                     and assets are the property of their respective owners.
                 </p>
-            </section>
 
-            <section className="space-y-3">
-                <h2 className="text-xl font-semibold">5. Acceptable Use</h2>
+                <h2>5. Acceptable use</h2>
 
-                <p className="text-muted-foreground leading-relaxed">
-                    You agree not to:
+                <p>
+                    When you use the site, you agree that you will not do any of
+                    the following.
                 </p>
 
-                <ol className="text-muted-foreground ml-4 list-inside list-decimal leading-relaxed">
+                <ul>
                     <li>Use the site for any unlawful purpose</li>
                     <li>
                         Attempt to access or interfere with systems you are not
@@ -112,69 +105,47 @@ export default function Terms() {
                         attempts to reproduce or exploit the service without
                         permission
                     </li>
-                </ol>
+                </ul>
 
-                <p className="text-muted-foreground leading-relaxed">
-                    We may limit or block access if we detect misuse.
-                </p>
-            </section>
+                <p>We may limit or block access if we detect misuse.</p>
 
-            <section className="space-y-3">
-                <h2 className="text-xl font-semibold">6. Termination</h2>
+                <h2>6. Termination</h2>
 
-                <p className="text-muted-foreground leading-relaxed">
-                    You may stop using the site at any time.
-                </p>
-                <p className="text-muted-foreground leading-relaxed">
+                <p>You may stop using the site at any time.</p>
+                <p>
                     We may suspend or terminate access to the site or your
                     account if these terms are violated or if the service is
                     being misused.
                 </p>
-            </section>
 
-            <section className="space-y-3">
-                <h2 className="text-xl font-semibold">
-                    7. Limitation of Liability
-                </h2>
+                <h2>7. Limitation of liability</h2>
 
-                <p className="text-muted-foreground leading-relaxed">
+                <p>
                     Rotations.lol is provided “as is” without warranties of any
                     kind. We are not responsible for any damages or losses
                     resulting from your use of the site or reliance on its
                     information.
                 </p>
-            </section>
 
-            <section className="space-y-3">
-                <h2 className="text-xl font-semibold">
-                    8. Changes to These Terms
-                </h2>
+                <h2>8. Changes to these terms</h2>
 
-                <p className="text-muted-foreground leading-relaxed">
+                <p>
                     We may update these Terms of Use from time to time. Updated
-                    terms will be posted on this page with a new “Last Updated”
-                    date.
+                    terms will be posted on this page with a new date at the top
+                    of the page.
                 </p>
-                <p className="text-muted-foreground leading-relaxed">
+                <p>
                     Continued use of the site after changes means you accept the
                     updated terms.
                 </p>
-            </section>
 
-            <section className="space-y-3">
-                <h2 className="text-xl font-semibold">9. Contact</h2>
+                <h2>9. Contact</h2>
 
-                <p className="text-muted-foreground leading-relaxed">
-                    If you have any questions about these Terms of Use, you can
-                    contact us at:{' '}
-                    <a
-                        href="mailto:contact@rotations.lol"
-                        className="hover:text-foreground underline underline-offset-4"
-                    >
-                        contact@rotations.lol
-                    </a>
+                <p>
+                    If you have any questions about these Terms of Use, email{' '}
+                    <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
                 </p>
-            </section>
+            </Prose>
         </div>
     );
 }

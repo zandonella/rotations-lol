@@ -1,98 +1,65 @@
-import { useMythicStatus } from '@/lib/mythicStatus';
-import MythicShopNotice from '@/components/MythicShopNotice';
-import { useState, useEffect, useMemo } from 'react';
-import { NavLink } from 'react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import { LuCalendarClock, LuDices, LuUsers } from 'react-icons/lu';
 import supabase from '../lib/supabase.ts';
 import type { MythicSaleWithItemRecord } from '@/lib/types';
-import ItemCard from '@/components/itemCard';
-import { calculateTimeUntilEnd, getNextOfferEndLabel } from '@/lib/utils.ts';
+import ItemCard, { ItemGrid, ItemGridSkeleton } from '@/components/itemCard';
+import { absoluteUrl, soonestEnd } from '@/lib/utils.ts';
+import { itemPath } from '@/content/items';
 import { useWishlist } from '@/providers/WishlistContext.tsx';
-import FAQAccordion from '@/components/FAQAccordion.tsx';
-import PageTitle from '@/components/PageTitle.tsx';
+import { useNow } from '@/hooks/useNow';
+import { PAGES, pageUrl } from '@/content/pages';
+import Seo from '@/components/Seo';
+import PageHeader from '@/components/PageHeader';
+import AdSlot from '@/components/AdSlot';
+import WishlistCta from '@/components/WishlistCta';
+import { FAQSection } from '@/components/FAQAccordion';
+import { SupportCard } from '@/components/Support';
+import {
+    CardStack,
+    CountdownChip,
+    EmptyState,
+    ErrorNotice,
+    SectionHeader,
+} from '@/components/Section';
+import MEIcon from '@/assets/MEIcon.png';
+import WishlistButton from '@/components/WishlistButton';
+import CrossLink from '@/components/CrossLink';
 
-const mythicFAQs = [
-    {
-        title: 'What is the League of Legends Mythic Shop?',
-        content:
-            'The Mythic Shop is a rotating store in League of Legends (LoL) that offers Mythic skins, Prestige skins, chromas, and other exclusive cosmetics. These items are not always available in the standard store and rotate in on a schedule.',
-    },
-    {
-        title: 'What is the current Mythic Shop in LoL?',
-        content:
-            'This page shows the current League of Legends Mythic Shop, including today’s Mythic skins, Prestige skins, and rotating content. It updates automatically so you can always see the latest Mythic Shop rotation.',
-    },
-    {
-        title: 'How often does the Mythic Shop update?',
-        content:
-            'The League of Legends Mythic Shop updates on multiple schedules. Sections include daily, weekly, biweekly, and featured offers. Riot can adjust rotation timings; the dates and countdowns shown here use the current offers’ end times.',
-    },
-    {
-        title: 'What items appear in the Mythic Shop?',
-        content:
-            'The Mythic Shop includes Mythic skins, Prestige skins, chromas, and other limited-time cosmetics. These are often older or exclusive items that return through the Mythic Shop rotation.',
-    },
-    {
-        title: 'Can I track Mythic Shop skins?',
-        content:
-            'Yes. You can wishlist Mythic Shop skins and receive an email notification when they appear in the League of Legends Mythic Shop rotation.',
-    },
-    {
-        title: 'Do Mythic Shop skins come back?',
-        content:
-            'Some Mythic Shop skins return in future rotations, but availability is controlled by Riot Games and is not guaranteed. Certain Mythic and Prestige skins may only appear rarely.',
-    },
-    {
-        title: 'Does the Mythic Shop include discounted skins?',
-        content:
-            'No. The Mythic Shop uses a separate system from League of Legends skin sales and does not typically include discounted skins. For discounts, check the current LoL skin sales rotation.',
-    },
-    {
-        title: 'Do I need an account to track the Mythic Shop?',
-        content:
-            'No account is required to view the current Mythic Shop in League of Legends. An account is only needed if you want to wishlist items and get notifications when they return.',
-    },
-    {
-        title: 'Where can I check the Mythic Shop today in LoL?',
-        content:
-            'You can check the current Mythic Shop for League of Legends on this page. It shows today’s Mythic Shop rotation, including live Mythic skins, Prestige skins, and rotating offers.',
-    },
-];
-
-const faqJsonLd = JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: mythicFAQs.map((faq) => ({
-        '@type': 'Question',
-        name: faq.title,
-        acceptedAnswer: { '@type': 'Answer', text: faq.content },
-    })),
-});
+const page = PAGES.mythic;
 
 export default function MythicShop() {
-    const { canShowOffers, paused } = useMythicStatus();
     const { isWishlisted, toggleWishlist } = useWishlist();
+    const now = useNow();
     const [mythicSales, setMythicSales] = useState<MythicSaleWithItemRecord[]>(
         [],
     );
     const [loading, setLoading] = useState(true);
+    const [reloadKey, setReloadKey] = useState(0);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+    function retry() {
+        setLoading(true);
+        setReloadKey((key) => key + 1);
+    }
+
     useEffect(() => {
-        if (!canShowOffers) return;
         let active = true;
-        // Only fetch offers while the live-patch check permits tracking.
         async function fetchMythicSales() {
-            setLoading(true);
             const { data, error } = await supabase
                 .from('MythicSale')
                 .select('*, CatalogItem(*)')
-                .eq('IsActive', true);
+                .eq('IsActive', true)
+                .eq('Section', 'FEATURED');
             if (!active) return;
             if (error) {
-                setErrorMsg('Failed to load mythic rotations.');
+                setErrorMsg(
+                    'The Mythic Shop could not be loaded right now. Please try again in a moment.',
+                );
                 setMythicSales([]);
             } else {
-                setMythicSales(data || []);
+                setErrorMsg(null);
+                setMythicSales((data || []) as MythicSaleWithItemRecord[]);
             }
             setLoading(false);
         }
@@ -100,196 +67,235 @@ export default function MythicShop() {
         return () => {
             active = false;
         };
-    }, [canShowOffers]);
+    }, [reloadKey]);
 
-    const { featured, biweekly, weekly, daily } = useMemo(() => {
-        const featured = mythicSales
-            .filter((sale) => sale.Section === 'FEATURED')
-            .sort(
-                (a, b) =>
-                    new Date(b.SaleEndAt).getTime() -
-                    new Date(a.SaleEndAt).getTime(),
-            );
-        const biweekly = mythicSales.filter(
-            (sale) => sale.Section === 'BIWEEKLY',
-        );
+    // Featured offers each end on their own date, so only offers that are
+    // still running count and the countdown follows the soonest one.
+    const featured = useMemo(
+        () =>
+            mythicSales
+                .filter((sale) => Date.parse(sale.SaleEndAt) > now)
+                .sort(
+                    (a, b) =>
+                        b.Price - a.Price ||
+                        a.CatalogItem.Name.localeCompare(b.CatalogItem.Name),
+                ),
+        [mythicSales, now],
+    );
+    const endsAt = soonestEnd(featured);
 
-        const weekly = mythicSales.filter((sale) => sale.Section === 'WEEKLY');
+    const itemList = useMemo(
+        () => ({
+            '@type': 'ItemList',
+            '@id': `${pageUrl(page)}#current-rotation`,
+            name: 'Featured League of Legends Mythic Shop offers',
+            numberOfItems: featured.length,
+            itemListElement: featured.slice(0, 30).map((sale, index) => ({
+                '@type': 'ListItem',
+                position: index + 1,
+                name: sale.CatalogItem.Name,
+                image: absoluteUrl(sale.CatalogItem.ImageURL),
+            })),
+        }),
+        [featured],
+    );
 
-        const daily = mythicSales.filter((sale) => sale.Section === 'DAILY');
-
-        return { featured, biweekly, weekly, daily };
-    }, [mythicSales]);
-
-    function renderSection(title: string, sales: MythicSaleWithItemRecord[]) {
-        if (sales.length === 0) return null;
-        const subtitle = getNextOfferEndLabel(sales);
-        return (
-            <div className="flex w-full flex-col items-center gap-4">
-                <div className="mt-2 w-full text-center md:text-left">
-                    <h2 className="text-3xl font-bold tracking-tight">
-                        {title}
-                    </h2>
-
-                    {subtitle && (
-                        <p className="text-muted-foreground mt-1 max-w-xl text-sm leading-6">
-                            {subtitle}
-                        </p>
-                    )}
-                </div>
-                <div className="grid w-fit grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                    {sales.map((sale) => {
-                        const item = sale.CatalogItem;
-                        return (
-                            <ItemCard
-                                className="max-w-[250px]"
-                                key={sale.OfferID}
-                                name={item.Name}
-                                itemType={item.ItemType}
-                                imageUrl={item.ImageURL}
-                                wishlisted={isWishlisted(item.ItemID)}
-                                onToggleWishlist={() =>
-                                    toggleWishlist(
-                                        item.ItemID,
-                                        item.Name,
-                                        item.ItemType <= 6,
-                                    )
-                                }
-                                sale={{
-                                    SaleEndAt: calculateTimeUntilEnd(
-                                        sale.SaleEndAt,
-                                    ),
-                                    SalePrice: sale.Price,
-                                    Currency: sale.Currency,
-                                }}
-                            />
-                        );
-                    })}
-                </div>
-            </div>
-        );
+    function toggle(sale: MythicSaleWithItemRecord) {
+        const item = sale.CatalogItem;
+        toggleWishlist(item.ItemID, item.Name, item.ItemType <= 6);
     }
-
-    if (!canShowOffers)
-        return (
-            <>
-                <title>
-                    {paused
-                        ? 'Mythic Shop Update | Rotations.lol'
-                        : 'Mythic Shop Status | Rotations.lol'}
-                </title>
-                <meta
-                    name="description"
-                    content="Follow updates on Mythic Shop personalization and tracking availability."
-                />
-                <link rel="canonical" href="https://rotations.lol/mythic" />
-                <MythicShopNotice />
-            </>
-        );
 
     let content: React.ReactNode;
 
     if (loading) {
-        content = <FeaturedSkeleton />;
+        content = <ItemGridSkeleton count={5} />;
     } else if (errorMsg) {
+        content = <ErrorNotice message={errorMsg} onRetry={retry} />;
+    } else if (featured.length === 0) {
         content = (
-            <p className="text-foreground bg-destructive/30 border-destructive rounded border-2 p-2 text-sm">
-                {errorMsg}
-            </p>
+            <EmptyState
+                icon={<LuCalendarClock className="size-6" />}
+                title="No featured Mythic Shop offers right now"
+            >
+                <p>
+                    There are no featured Mythic Shop offers live at the moment.
+                    This page updates automatically when Riot adds a new
+                    featured offer, so check back soon.
+                </p>
+            </EmptyState>
         );
     } else {
         content = (
-            <>
-                {renderSection('Featured', featured)}
-                {renderSection('Biweekly', biweekly)}
-                {renderSection('Weekly', weekly)}
-                {renderSection('Daily', daily)}
-            </>
+            <section
+                id="featured"
+                aria-labelledby="featured-title"
+                className="flex flex-col gap-5"
+            >
+                <SectionHeader
+                    title={<span id="featured-title">Featured offers</span>}
+                    count={featured.length}
+                    subtitle="Featured offers are the same for every player and each one ends on its own date."
+                    action={
+                        endsAt && <CountdownChip endsAt={endsAt} now={now} />
+                    }
+                />
+                {featured.length <= 2 ? (
+                    <div className="grid gap-4 md:grid-cols-2">
+                        {featured.map((sale) => (
+                            <SpotlightCard
+                                key={sale.OfferID}
+                                sale={sale}
+                                now={now}
+                                wishlisted={isWishlisted(
+                                    sale.CatalogItem.ItemID,
+                                )}
+                                onToggleWishlist={() => toggle(sale)}
+                            />
+                        ))}
+                    </div>
+                ) : (
+                    <ItemGrid>
+                        {featured.map((sale, i) => {
+                            const item = sale.CatalogItem;
+                            return (
+                                <ItemCard
+                                    key={sale.OfferID}
+                                    name={item.Name}
+                                    itemType={item.ItemType}
+                                    imageUrl={item.ImageURL}
+                                    href={itemPath(item)}
+                                    subtitle={sale.IsBundle ? 'Bundle' : null}
+                                    wishlisted={isWishlisted(item.ItemID)}
+                                    onToggleWishlist={() => toggle(sale)}
+                                    now={now}
+                                    priority={i < 4}
+                                    sale={{
+                                        endsAt: sale.SaleEndAt,
+                                        price: sale.Price,
+                                        currency: sale.Currency,
+                                    }}
+                                />
+                            );
+                        })}
+                    </ItemGrid>
+                )}
+            </section>
         );
     }
 
     return (
         <>
-            <title>
-                League of Legends Current Mythic Shop Rotation | Rotations.lol
-            </title>
+            <Seo page={page} jsonLd={[itemList]} />
 
-            <meta
-                name="description"
-                content="View the current League of Legends Mythic Shop rotation, including mythic skins, prestige skins, chromas, and other limited-time content."
-            />
+            <PageHeader page={page} />
 
-            <link rel="canonical" href="https://rotations.lol/mythic" />
-
-            <meta
-                property="og:title"
-                content="League of Legends Current Mythic Shop Rotation"
-            />
-            <meta
-                property="og:description"
-                content="Track the current League of Legends Mythic Shop rotation."
-            />
-            <meta property="og:type" content="website" />
-            <meta property="og:url" content="https://rotations.lol/mythic" />
-
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta
-                name="twitter:title"
-                content="League of Legends Current Mythic Shop Rotation"
-            />
-            <meta
-                name="twitter:description"
-                content="Track the current League of Legends Mythic Shop rotation."
-            />
-
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: faqJsonLd }}
-            />
-
-            <div className="flex flex-col items-center gap-6 py-4 pb-0">
-                <PageTitle
-                    title="Current League of Legends Mythic Shop Rotation"
-                    description="View the current League of Legends Mythic Shop rotation,
-                    including featured mythic skins, prestige skins, chromas,
-                    and other limited-time mythic content. This page updates
-                    automatically so you can track the latest League of Legends
-                    mythic sales and wishlist items you want to watch."
-                />
+            <div className="mt-8 flex flex-col gap-16">
                 {content}
-            </div>
 
-            <div className="mx-auto mt-6 w-full max-w-3xl rounded-lg">
-                <p className="text-muted-foreground mb-4 text-center text-sm">
-                    Eyeing an Exalted skin? Work out the real cost with the{' '}
-                    <NavLink
-                        to="/sanctum-calculator"
-                        className="text-primary underline underline-offset-4"
+                <AdSlot placement="content" />
+
+                <section
+                    aria-labelledby="personalized-rotations"
+                    className="border-border bg-card flex flex-col gap-4 rounded-2xl border p-6 sm:p-8"
+                >
+                    <h2
+                        id="personalized-rotations"
+                        className="flex items-center gap-2 text-2xl font-bold tracking-tight"
                     >
-                        Sanctum pity calculator
-                    </NavLink>
-                    .
-                </p>
-                <FAQAccordion FAQs={mythicFAQs} />
+                        <LuUsers className="text-mythic size-6 shrink-0" />
+                        Why daily and weekly rotations are not listed
+                    </h2>
+                    <p className="text-muted-foreground max-w-3xl leading-7">
+                        Since Patch 26.22, Riot personalizes the daily, weekly,
+                        and biweekly Mythic Shop rotations for each player. Two
+                        players can see different offers on the same day, so no
+                        single list is accurate for everyone.
+                    </p>
+                    <p className="text-muted-foreground max-w-3xl leading-7">
+                        Rotations.lol tracks the featured offers, which every
+                        player sees. If Riot makes those listings shared again,
+                        rotation tracking will return. You can check your own
+                        daily, weekly, and biweekly rotations in the Mythic Shop
+                        tab of the League client.
+                    </p>
+                </section>
+
+                <CardStack>
+                    <WishlistCta
+                        location="mythic"
+                        title="Get an email when a Mythic skin comes back"
+                        body="Add the skins you are waiting for to your wishlist. When one of them returns as a featured Mythic Shop offer, we send you an email."
+                    />
+
+                    <CrossLink
+                        to="/sanctum-calculator"
+                        icon={<LuDices className="size-5" />}
+                        title="Sanctum rotation and pity calculator"
+                        body="See the current Sanctum banners and how much RP it takes to reach the guaranteed reward."
+                    />
+
+                    <SupportCard location="mythic" />
+                </CardStack>
+
+                <FAQSection FAQs={page.faqs} title="Mythic Shop FAQ" />
             </div>
         </>
     );
 }
-function FeaturedSkeleton() {
-    return (
-        <div className="flex w-full flex-col items-center gap-4">
-            <div className="flex flex-col items-center gap-2">
-                <h2 className="text-2xl font-semibold">Featured</h2>
-            </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {Array.from({ length: 20 }).map((_, i) => (
-                    <div
-                        key={i}
-                        className="bg-muted h-[330px] w-[250px] animate-pulse rounded-lg"
-                    />
-                ))}
+function SpotlightCard({
+    sale,
+    now,
+    wishlisted,
+    onToggleWishlist,
+}: {
+    sale: MythicSaleWithItemRecord;
+    now: number;
+    wishlisted: boolean;
+    onToggleWishlist: () => void;
+}) {
+    const item = sale.CatalogItem;
+    return (
+        <article className="border-border bg-card hover:border-mythic/50 relative flex overflow-hidden rounded-2xl border transition-colors">
+            <div className="relative aspect-square w-36 shrink-0 sm:w-52">
+                <img
+                    src={item.ImageURL}
+                    alt={item.Name}
+                    width={380}
+                    height={380}
+                    fetchPriority="high"
+                    className="size-full object-cover"
+                />
+                <WishlistButton
+                    wishlisted={wishlisted}
+                    itemType={item.ItemType}
+                    itemName={item.Name}
+                    onToggleWishlist={onToggleWishlist}
+                    className="absolute top-2 right-2 z-10"
+                />
             </div>
-        </div>
+            <div className="flex min-w-0 flex-col justify-center gap-2 p-4 sm:p-6">
+                <h3 className="text-lg leading-tight font-bold sm:text-2xl">
+                    <Link
+                        to={itemPath(item)}
+                        className="outline-none after:absolute after:inset-0"
+                    >
+                        {item.Name}
+                    </Link>
+                </h3>
+                {sale.IsBundle && (
+                    <p className="text-muted-foreground text-sm">Bundle</p>
+                )}
+                <p className="text-mythic flex items-center gap-1.5 text-lg font-bold tabular-nums">
+                    <img src={MEIcon} alt="Mythic Essence" className="size-5" />
+                    {sale.Price.toLocaleString('en-US')}
+                </p>
+                <CountdownChip
+                    endsAt={sale.SaleEndAt}
+                    now={now}
+                    className="w-fit"
+                />
+            </div>
+        </article>
     );
 }
