@@ -9,8 +9,9 @@
 //   VITE_ADSENSE_SLOT_RAIL=2222222222      sticky side rails on wide screens
 //   VITE_ADSENSE_SLOT_FOOTER=3333333333    unit above the footer
 //
-// Ads are off for now. With no client set, nothing renders and no space is
-// reserved, including the wide-screen rail columns. Set
+// With no client set, nothing renders and no space is reserved, including the
+// wide-screen rail columns. A placement with no slot ID renders nothing, so the
+// client can be set alone to verify the site before any ad unit exists. Set
 // VITE_SHOW_AD_PLACEHOLDERS=true to preview placements without AdSense.
 
 import { PAGES, type PageContent } from '@/content/pages';
@@ -31,8 +32,11 @@ const SLOTS: Record<AdPlacement, string | undefined> = {
 
 export const SHOW_AD_PLACEHOLDERS = env.VITE_SHOW_AD_PLACEHOLDERS === 'true';
 
-// True when any ad slot can render: real AdSense units or preview placeholders.
-export const ADS_VISIBLE = Boolean(ADSENSE_CLIENT) || SHOW_AD_PLACEHOLDERS;
+// True when the side rail can render a real AdSense unit or a preview
+// placeholder. Setting only the client (for site verification) leaves this
+// false, so wide screens never reserve empty rail columns.
+export const RAIL_VISIBLE =
+    Boolean(ADSENSE_CLIENT && SLOTS.rail) || SHOW_AD_PLACEHOLDERS;
 
 // Ads only run on real content pages. AdSense does not allow ads on error
 // pages, so unknown URLs (the 404 page) and account settings never get any.
