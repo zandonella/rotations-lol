@@ -1,6 +1,8 @@
+import { useLayoutEffect } from 'react';
 import { Link } from 'react-router';
 import { PRIMARY_NAV, TOOLS_NAV } from '@/lib/site';
 import { useHoldAds } from '@/hooks/useAdHold';
+import { removeStaticHead } from '@/lib/staticPage';
 import { Button } from '@/components/ui/button';
 
 const SUGGESTIONS = [...PRIMARY_NAV.slice(0, 3), ...TOOLS_NAV.slice(0, 3)];
@@ -9,6 +11,7 @@ export default function NotFound() {
     // Item URLs are allowed to show ads, so a missing item has to switch
     // them off here. AdSense does not allow ads on error pages.
     useHoldAds();
+    useLayoutEffect(removeStaticHead, []);
 
     return (
         <div className="flex flex-col items-center py-16 text-center sm:py-24">

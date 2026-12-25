@@ -29,13 +29,6 @@ const Settings = lazy(() => import('./routes/settings.tsx'));
 const ItemPage = lazy(() => import('./routes/ItemPage.tsx'));
 const NotFound = lazy(() => import('./routes/NotFound.tsx'));
 
-// index.html ships static SEO tags for crawlers that do not run JavaScript.
-// Once React is running, each route renders its own tags through <Seo />, so
-// the static copies are removed to avoid duplicate titles and canonicals.
-document
-    .querySelectorAll('[data-static-head]')
-    .forEach((node) => node.remove());
-
 // Old or guessed URLs seen in analytics, sent to the right page.
 const REDIRECTS: Record<string, string> = {
     '/mythic-shop': '/mythic',

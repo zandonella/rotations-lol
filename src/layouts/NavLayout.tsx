@@ -1,11 +1,12 @@
-import { Suspense } from 'react';
-import { Outlet } from 'react-router';
+import { Suspense, useLayoutEffect } from 'react';
+import { Outlet, useLocation } from 'react-router';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import AdSlot from '../components/AdSlot';
 import AnnouncementBanner from '../components/AnnouncementBanner';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { RAIL_VISIBLE } from '@/lib/ads';
+import { isInitialPath, removeStaticHead } from '@/lib/staticPage';
 
 // Side rail ads only render when there is room beside the 80rem content
 // column, so they never squeeze the page on laptops or phones. With ads off
@@ -14,6 +15,13 @@ const RAIL_QUERY = '(min-width: 1680px)';
 
 export default function NavLayout() {
     const showRails = useMediaQuery(RAIL_QUERY) && RAIL_VISIBLE;
+    const { pathname } = useLocation();
+
+    // The static head tags describe the page the visitor landed on, so they
+    // must not follow them to another one.
+    useLayoutEffect(() => {
+        if (!isInitialPath(pathname)) removeStaticHead();
+    }, [pathname]);
 
     return (
         <div className="flex min-h-screen flex-col">

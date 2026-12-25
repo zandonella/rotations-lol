@@ -4,6 +4,7 @@ import { LuHeart } from 'react-icons/lu';
 import supabase from '@/lib/supabase';
 import type { CatalogItemRecord } from '@/lib/types';
 import { calculateTimeUntilEnd, cn } from '@/lib/utils';
+import { prerenderedContent } from '@/lib/staticPage';
 import { currencyDisplay } from '@/lib/currency';
 import {
     ITEM_TYPES,
@@ -263,9 +264,18 @@ export default function ItemPage() {
     if (!parsed || result?.status === 'missing') return <NotFound />;
 
     if (result?.status === 'error') {
+        // Keep the prerendered copy of the item on screen. Without it every
+        // item page that fails to load looks the same to visitors and to
+        // Google, which then drops them all as duplicates.
+        const content = prerenderedContent(pathname);
         return (
-            <div className="py-10">
-                <title>Item | Rotations.lol</title>
+            <div className="flex flex-col gap-8 py-10">
+                {!content && (
+                    <>
+                        <title>Item | Rotations.lol</title>
+                        <meta name="robots" content="noindex, follow" />
+                    </>
+                )}
                 <ErrorNotice
                     message="This item did not load. Check your connection and try again."
                     onRetry={() => {
@@ -273,6 +283,16 @@ export default function ItemPage() {
                         setReloadKey((value) => value + 1);
                     }}
                 />
+                {content && (
+                    <div
+                        className="prerender"
+                        // The reveal delay and page margins only suit the
+                        // first paint, before React mounts.
+                        style={{ animation: 'none', margin: 0, padding: 0 }}
+                        // Our own build output, already escaped there.
+                        dangerouslySetInnerHTML={{ __html: content }}
+                    />
+                )}
             </div>
         );
     }

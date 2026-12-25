@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import {
     OG_IMAGE_BASE,
     SITE_NAME,
@@ -5,6 +6,7 @@ import {
     type PageContent,
 } from '@/content/pages';
 import { jsonLdString, pageGraph } from '@/content/structuredData';
+import { removeStaticHead } from '@/lib/staticPage';
 
 type SeoProps = {
     page: PageContent;
@@ -17,8 +19,9 @@ type SeoProps = {
 };
 
 // Renders every head tag for a route. React 19 hoists <title>, <meta>, and
-// <link> into <head>. The matching static tags in index.html are removed at
-// startup (see main.tsx), so each page ends up with exactly one of each.
+// <link> into <head>. The matching static tags in index.html are removed once
+// these are in place, so each page ends up with exactly one of each and is
+// never left without a canonical while it loads.
 export default function Seo({
     page,
     jsonLd = [],
@@ -26,6 +29,8 @@ export default function Seo({
     imageAlt,
     smallImage = false,
 }: SeoProps) {
+    useLayoutEffect(removeStaticHead, []);
+
     const url = pageUrl(page);
     const ogImage = image ?? `${OG_IMAGE_BASE}/${page.slug}.png`;
     const robots = page.indexable
