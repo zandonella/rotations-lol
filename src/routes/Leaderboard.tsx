@@ -40,8 +40,12 @@ const RANK_STYLES: Record<number, string> = {
 export default function Leaderboard() {
     const now = useNow();
     const { isWishlisted, toggleWishlist } = useWishlist();
-    const { findSale } = useActiveSales();
     const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+    const saleItems = useMemo(
+        () => entries.map((entry) => entry.item),
+        [entries],
+    );
+    const { findSale } = useActiveSales(saleItems);
     const [loading, setLoading] = useState(true);
     const [reloadKey, setReloadKey] = useState(0);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);

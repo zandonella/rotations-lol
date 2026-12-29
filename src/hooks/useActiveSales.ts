@@ -12,41 +12,112 @@ export type ActiveSale = ItemCardSale & {
 };
 
 type ActiveSales = {
-    catalog: CatalogSaleRecord[];
-    mythic: MythicSaleRecord[];
+    catalog: Pick<
+        CatalogSaleRecord,
+        | 'ItemType'
+        | 'RiotItemID'
+        | 'SaleEndAt'
+        | 'SalePrice'
+        | 'NormalPrice'
+        | 'Currency'
+        | 'PercentOff'
+    >[];
+    mythic: Pick<
+        MythicSaleRecord,
+        'PrimaryItemID' | 'IncludedItems' | 'SaleEndAt' | 'Price' | 'Currency'
+    >[];
 };
 
-// Loads every live skin sale and Mythic Shop offer once, so pages that show
-// catalog items (wishlist, leaderboard) can flag the ones on sale right now.
-export function useActiveSales() {
-    const [sales, setSales] = useState<ActiveSales>({
-        catalog: [],
-        mythic: [],
-    });
-    const [loading, setLoading] = useState(true);
+type SaleItem = Pick<CatalogItemRecord, 'ItemID' | 'ItemType' | 'RiotItemID'>;
+
+// Keep the two UUID filters in a Mythic query short enough for a GET URL.
+const BATCH_SIZE = 50;
+
+async function fetchSaleMatches(
+    items: SaleItem[],
+    signal: AbortSignal,
+): Promise<ActiveSales> {
+    const ids = items.map((item) => item.ItemID);
+    const riotIdsByType = new Map<number, Set<number>>();
+    for (const { ItemType, RiotItemID } of items) {
+        const riotIds = riotIdsByType.get(ItemType) ?? new Set<number>();
+        riotIds.add(RiotItemID);
+        riotIdsByType.set(ItemType, riotIds);
+    }
+    const catalogFilter = Array.from(
+        riotIdsByType,
+        ([type, riotIds]) =>
+            `and(ItemType.eq.${type},RiotItemID.in.(${[...riotIds].join(',')}))`,
+    ).join(',');
+    const endAfter = new Date().toISOString();
+    const [catalog, mythic] = await Promise.all([
+        supabase
+            .from('CatalogSale')
+            .select(
+                'ItemType,RiotItemID,SaleEndAt,SalePrice,NormalPrice,Currency,PercentOff',
+            )
+            .eq('IsActive', true)
+            .gt('SaleEndAt', endAfter)
+            .or(catalogFilter)
+            .abortSignal(signal),
+        supabase
+            .from('MythicSale')
+            .select('PrimaryItemID,IncludedItems,SaleEndAt,Price,Currency')
+            .eq('IsActive', true)
+            .gt('SaleEndAt', endAfter)
+            .or(
+                `PrimaryItemID.in.(${ids.join(',')}),IncludedItems.ov.{${ids.join(',')}}`,
+            )
+            .abortSignal(signal),
+    ]);
+    return { catalog: catalog.data ?? [], mythic: mythic.data ?? [] };
+}
+
+export function useActiveSales(items: readonly SaleItem[]) {
+    const [result, setResult] = useState<{
+        items: readonly SaleItem[];
+        sales: ActiveSales;
+    } | null>(null);
 
     useEffect(() => {
-        let active = true;
+        if (items.length === 0) return;
+        const controller = new AbortController();
         async function fetchSales() {
-            const [catalogRes, mythicRes] = await Promise.all([
-                supabase.from('CatalogSale').select('*').eq('IsActive', true),
-                supabase.from('MythicSale').select('*').eq('IsActive', true),
-            ]);
-            if (!active) return;
-            setSales({
-                catalog: (catalogRes.data as CatalogSaleRecord[]) ?? [],
-                mythic: (mythicRes.data as MythicSaleRecord[]) ?? [],
+            const uniqueItems = [
+                ...new Map(items.map((item) => [item.ItemID, item])).values(),
+            ];
+            const batches: Promise<ActiveSales>[] = [];
+            for (
+                let offset = 0;
+                offset < uniqueItems.length;
+                offset += BATCH_SIZE
+            ) {
+                batches.push(
+                    fetchSaleMatches(
+                        uniqueItems.slice(offset, offset + BATCH_SIZE),
+                        controller.signal,
+                    ),
+                );
+            }
+            const matches = await Promise.all(batches);
+            if (controller.signal.aborted) return;
+            setResult({
+                items,
+                sales: {
+                    catalog: matches.flatMap((match) => match.catalog),
+                    mythic: matches.flatMap((match) => match.mythic),
+                },
             });
-            setLoading(false);
         }
         fetchSales();
-        return () => {
-            active = false;
-        };
-    }, []);
+        return () => controller.abort();
+    }, [items]);
+
+    const sales = result?.items === items ? result.sales : null;
 
     const findSale = useCallback(
-        (item: CatalogItemRecord): ActiveSale | undefined => {
+        (item: SaleItem): ActiveSale | undefined => {
+            if (!sales) return undefined;
             // Rows stay active until the next ingestion run, so skip any
             // offer whose end time has already passed.
             const now = Date.now();
@@ -89,5 +160,5 @@ export function useActiveSales() {
         [sales],
     );
 
-    return { findSale, loading };
+    return { findSale, loading: items.length > 0 && sales === null };
 }

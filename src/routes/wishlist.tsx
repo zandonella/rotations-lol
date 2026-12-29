@@ -26,7 +26,12 @@ export default function Wishlist() {
     const now = useNow();
     const { wishlistItems, loading, toggleWishlist } = useWishlist();
     const { session, loading: authLoading } = useAuth();
-    const { findSale, loading: salesLoading } = useActiveSales();
+    const isSignedIn = Boolean(session);
+    const saleItems = useMemo(
+        () => (isSignedIn ? wishlistItems.map((entry) => entry.CatalogItem) : []),
+        [isSignedIn, wishlistItems],
+    );
+    const { findSale, loading: salesLoading } = useActiveSales(saleItems);
 
     const { onSale, waiting } = useMemo(() => {
         const sorted = [...wishlistItems].sort((a, b) =>
@@ -41,7 +46,7 @@ export default function Wishlist() {
     const used = wishlistItems.length;
 
     let content: React.ReactNode;
-    if (authLoading || (session && (loading || salesLoading) && used === 0)) {
+    if (authLoading || (session && (salesLoading || (loading && used === 0)))) {
         content = <ItemGridSkeleton count={10} />;
     } else if (!session) {
         content = <SignedOutState />;

@@ -50,7 +50,7 @@ export default function Catalog() {
     const firstRender = useRef(true);
 
     const { isWishlisted, toggleWishlist } = useWishlist();
-    const { findSale } = useActiveSales();
+    const { findSale } = useActiveSales(items);
     const now = useNow();
 
     function navigate(next: CatalogFilters, nextPage = 1) {

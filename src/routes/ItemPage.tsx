@@ -311,7 +311,23 @@ function ItemDetails({ data }: { data: LoadedItem }) {
     const { facts, record, parent, chromas, championSkins, skinlineItems } =
         data;
     const now = useNow();
-    const { findSale } = useActiveSales();
+    const saleItems = useMemo(
+        () => [
+            record,
+            ...chromas,
+            ...(facts.champion ? championSkins : []),
+            ...(facts.skinline ? skinlineItems : []),
+        ],
+        [
+            record,
+            chromas,
+            championSkins,
+            skinlineItems,
+            facts.champion,
+            facts.skinline,
+        ],
+    );
+    const { findSale } = useActiveSales(saleItems);
     const { isWishlisted, toggleWishlist } = useWishlist();
 
     const page = useMemo(() => itemPage(facts), [facts]);
