@@ -13,6 +13,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/providers/AuthContext';
 import { useAuthModal } from '@/providers/AuthModalContext';
 import supabase from '@/lib/supabase';
+import {
+    readSales,
+    readFeatured,
+    readSanctum,
+    readYourShop,
+} from '@/lib/shopApi';
 import type {
     CatalogSaleWithItemRecord,
     MythicSaleWithItemRecord,
@@ -59,58 +65,38 @@ export default function Home() {
     useEffect(() => {
         let active = true;
         async function fetchHomeSnapshot() {
-            const [
-                salesResult,
-                mythicResult,
-                sanctumResult,
-                yourShopResult,
-                catalogResult,
-            ] = await Promise.all([
-                supabase
-                    .from('CatalogSale')
-                    .select('*, CatalogItem(*, Skinline(*, Universe(*)))')
-                    .eq('IsActive', true)
-                    .eq('Currency', 'RP'),
-                supabase
-                    .from('MythicSale')
-                    .select('*, CatalogItem(*)')
-                    .eq('IsActive', true),
-                supabase
-                    .from('SanctumSale')
-                    .select('*, CatalogItem(*)')
-                    .eq('IsActive', true),
-                supabase
-                    .from('YourShopSale')
-                    .select('*')
-                    .order('SaleStartAt', { ascending: false })
-                    .limit(1),
-                supabase
-                    .from('CatalogItem')
-                    .select('ItemID', { count: 'exact', head: true })
-                    .in('ItemType', ALL_ITEM_TYPES),
-            ]);
-
+            const [sales, mythic, sanctum, yourShop] = await Promise.allSettled(
+                [
+                    readSales('?currency=RP&pageSize=200'),
+                    readFeatured(),
+                    readSanctum(),
+                    readYourShop(),
+                ],
+            );
             if (!active) return;
-            if (salesResult.error || mythicResult.error) {
+            if (sales.status === 'rejected' || mythic.status === 'rejected') {
                 setErrorMsg(
                     'The live shop data did not load. Refresh the page to try again.',
                 );
             }
-
             setSnapshot({
-                sales: (salesResult.data || []) as CatalogSaleWithItemRecord[],
-                mythic: (mythicResult.data || []) as MythicSaleWithItemRecord[],
-                sanctum: (sanctumResult.data ||
-                    []) as SanctumSaleWithItemRecord[],
+                sales: sales.status === 'fulfilled' ? sales.value.data : [],
+                mythic: mythic.status === 'fulfilled' ? mythic.value : [],
+                sanctum: sanctum.status === 'fulfilled' ? sanctum.value : [],
                 yourShop:
-                    ((yourShopResult.data || [])[0] as YourShopSaleRecord) ??
-                    null,
+                    yourShop.status === 'fulfilled' ? yourShop.value : null,
             });
-            setCatalogCount(catalogResult.error ? null : catalogResult.count);
             setLoading(false);
         }
 
         fetchHomeSnapshot();
+        supabase
+            .from('CatalogItem')
+            .select('ItemID', { count: 'exact', head: true })
+            .in('ItemType', ALL_ITEM_TYPES)
+            .then(({ count }) => {
+                if (active) setCatalogCount(count);
+            });
         return () => {
             active = false;
         };

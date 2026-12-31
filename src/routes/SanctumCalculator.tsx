@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { LuCalendarDays, LuDices, LuGem } from 'react-icons/lu';
 import SanctumBannerCard from '@/components/SanctumBannerCard';
 import RPIcon from '@/assets/RPIcon.png';
-import supabase from '@/lib/supabase';
+import { readSanctum } from '@/lib/shopApi';
 import type { SanctumSaleWithItemRecord } from '@/lib/types';
 import { absoluteUrl, cn, soonestEnd } from '@/lib/utils';
 import { useWishlist } from '@/providers/WishlistContext';
@@ -68,18 +68,13 @@ export default function SanctumCalculator() {
 
     useEffect(() => {
         async function fetchSanctumSales() {
-            const { data, error } = await supabase
-                .from('SanctumSale')
-                .select('*, CatalogItem(*)')
-                .eq('IsActive', true);
-
-            if (error) {
+            const sales = await readSanctum().catch(() => null);
+            if (!sales) {
                 setErrorMsg(
                     'We could not load the current Sanctum banners. Please try again.',
                 );
                 setSanctumSales([]);
             } else {
-                const sales = (data || []) as SanctumSaleWithItemRecord[];
                 setErrorMsg(null);
                 setSanctumSales(sales);
                 // Start the calculator on the banner type that is live.

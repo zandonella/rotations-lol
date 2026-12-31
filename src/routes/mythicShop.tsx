@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { LuCalendarClock, LuDices, LuUsers } from 'react-icons/lu';
-import supabase from '../lib/supabase.ts';
+import { readFeatured } from '@/lib/shopApi';
 import type { MythicSaleWithItemRecord } from '@/lib/types';
 import ItemCard, { ItemGrid, ItemGridSkeleton } from '@/components/itemCard';
 import { absoluteUrl, soonestEnd } from '@/lib/utils.ts';
@@ -46,21 +46,14 @@ export default function MythicShop() {
     useEffect(() => {
         let active = true;
         async function fetchMythicSales() {
-            const { data, error } = await supabase
-                .from('MythicSale')
-                .select('*, CatalogItem(*)')
-                .eq('IsActive', true)
-                .eq('Section', 'FEATURED');
+            const offers = await readFeatured().catch(() => null);
             if (!active) return;
-            if (error) {
-                setErrorMsg(
-                    'The Mythic Shop could not be loaded right now. Please try again in a moment.',
-                );
-                setMythicSales([]);
-            } else {
-                setErrorMsg(null);
-                setMythicSales((data || []) as MythicSaleWithItemRecord[]);
-            }
+            setErrorMsg(
+                offers
+                    ? null
+                    : 'The Mythic Shop could not be loaded right now. Please try again in a moment.',
+            );
+            setMythicSales(offers ?? []);
             setLoading(false);
         }
         fetchMythicSales();

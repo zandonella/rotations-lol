@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import supabase from '@/lib/supabase';
+import { readYourShop } from '@/lib/shopApi';
 import type { YourShopSaleRecord } from '@/lib/types';
 import { calculateTimeUntilEnd, formatLocalDateTime } from '@/lib/utils';
 import { useNow } from '@/hooks/useNow';
@@ -38,16 +38,13 @@ export default function YourShop() {
 
     useEffect(() => {
         async function fetchLatestYourShop() {
-            const { data, error: fetchError } = await supabase
-                .from('YourShopSale')
-                .select('*')
-                .order('SaleStartAt', { ascending: false })
-                .limit(1);
-
-            setError(Boolean(fetchError));
-            setLatest(
-                fetchError ? null : ((data ?? [])[0] as YourShopSaleRecord),
-            );
+            try {
+                setLatest(await readYourShop());
+                setError(false);
+            } catch {
+                setLatest(null);
+                setError(true);
+            }
             setLoading(false);
         }
         fetchLatestYourShop();

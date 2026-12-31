@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LuTag } from 'react-icons/lu';
-import supabase from '../lib/supabase.ts';
+import { readSales } from '@/lib/shopApi';
 import type { CatalogSaleWithItemRecord } from '@/lib/types';
 import ItemCard, { ItemGrid, ItemGridSkeleton } from '@/components/itemCard';
 import {
@@ -34,8 +34,6 @@ import { Button } from '@/components/ui/button.tsx';
 
 const page = PAGES.sales;
 const PAGE_SIZE = 100;
-const CATALOG_SALE_SELECT = '*, CatalogItem!inner(*, Skinline(*, Universe(*)))';
-
 type SaleSectionId =
     | 'weekly'
     | 'limited'
@@ -51,7 +49,6 @@ type SaleSectionState = {
     loading: boolean;
     loadingMore: boolean;
     error: string | null;
-    blueEssence?: BlueEssencePagination;
 };
 
 type SaleSectionConfig = {
@@ -65,17 +62,12 @@ type SaleSectionConfig = {
     defaultSortLabel: string;
 };
 
-type BlueEssencePagination = {
-    nonChromaLoaded: number;
-    nonChromaTotal: number | null;
-    chromaLoaded: number;
-    chromaTotal: number | null;
-};
-
-type SaleSectionPage = {
-    data: CatalogSaleWithItemRecord[];
-    total: number;
-    blueEssence?: BlueEssencePagination;
+const sectionPaths: Record<SaleSectionId, string> = {
+    weekly: 'weekly',
+    limited: 'limited',
+    chromas: 'chromas',
+    blueEssence: 'blue-essence',
+    otherItems: 'other-items',
 };
 
 const saleSectionIds: SaleSectionId[] = [
@@ -94,23 +86,10 @@ const initialSectionState: SaleSectionState = {
     error: null,
 };
 
-const initialBlueEssencePagination: BlueEssencePagination = {
-    nonChromaLoaded: 0,
-    nonChromaTotal: null,
-    chromaLoaded: 0,
-    chromaTotal: null,
-};
-
 const initialSections = saleSectionIds.reduce(
     (sections, sectionId) => ({
         ...sections,
-        [sectionId]: {
-            ...initialSectionState,
-            blueEssence:
-                sectionId === 'blueEssence'
-                    ? initialBlueEssencePagination
-                    : undefined,
-        },
+        [sectionId]: { ...initialSectionState },
     }),
     {} as Record<SaleSectionId, SaleSectionState>,
 );
@@ -179,174 +158,6 @@ export default function SkinSales() {
         },
     );
 
-    const fetchSalesPage = useCallback(
-        async (
-            sectionId: SaleSectionId,
-            from: number,
-        ): Promise<SaleSectionPage> => {
-            const to = from + PAGE_SIZE - 1;
-            let query = supabase
-                .from('CatalogSale')
-                .select(CATALOG_SALE_SELECT, { count: 'exact' })
-                .eq('IsActive', true);
-
-            switch (sectionId) {
-                case 'weekly':
-                    query = query
-                        .eq('Limited', false)
-                        .neq('Currency', 'IP')
-                        .eq('CatalogItem.ItemType', 1);
-                    break;
-                case 'limited':
-                    query = query
-                        .eq('Limited', true)
-                        .neq('Currency', 'IP')
-                        .eq('CatalogItem.ItemType', 1);
-                    break;
-                case 'chromas':
-                    query = query
-                        .neq('Currency', 'IP')
-                        .eq('CatalogItem.ItemType', 2);
-                    break;
-                case 'otherItems':
-                    query = query
-                        .neq('Currency', 'IP')
-                        .gt('CatalogItem.ItemType', 2);
-                    break;
-                case 'blueEssence':
-                    break;
-            }
-
-            query = query
-                .order('SaleEndAt', { ascending: true })
-                .order('SaleID', { ascending: true });
-
-            const { data, error, count } = await query.range(from, to);
-
-            if (error) throw error;
-
-            return {
-                data: (data || []) as CatalogSaleWithItemRecord[],
-                total: count || 0,
-            } satisfies SaleSectionPage;
-        },
-        [],
-    );
-
-    const fetchBlueEssenceCount = useCallback(async (chroma: boolean) => {
-        let query = supabase
-            .from('CatalogSale')
-            .select(CATALOG_SALE_SELECT, { count: 'exact', head: true })
-            .eq('IsActive', true)
-            .eq('Currency', 'IP');
-
-        query = chroma
-            ? query.eq('CatalogItem.ItemType', 2)
-            : query.neq('CatalogItem.ItemType', 2);
-
-        const { error, count } = await query;
-
-        if (error) throw error;
-
-        return count || 0;
-    }, []);
-
-    const fetchBlueEssenceItems = useCallback(
-        async (chroma: boolean, from: number, limit: number) => {
-            const to = from + limit - 1;
-            let query = supabase
-                .from('CatalogSale')
-                .select(CATALOG_SALE_SELECT, { count: 'exact' })
-                .eq('IsActive', true)
-                .eq('Currency', 'IP');
-
-            query = chroma
-                ? query.eq('CatalogItem.ItemType', 2)
-                : query.neq('CatalogItem.ItemType', 2);
-
-            query = chroma
-                ? query
-                      .order('SalePrice', { ascending: false })
-                      .order('CatalogItem(Name)', { ascending: true })
-                      .order('SaleID', { ascending: true })
-                : query
-                      .order('SalePrice', { ascending: false })
-                      .order('CatalogItem(ItemType)', { ascending: true })
-                      .order('CatalogItem(Name)', { ascending: true })
-                      .order('SaleID', { ascending: true });
-
-            const { data, error, count } = await query.range(from, to);
-
-            if (error) throw error;
-
-            return {
-                data: (data || []) as CatalogSaleWithItemRecord[],
-                total: count || 0,
-            };
-        },
-        [],
-    );
-
-    const fetchBlueEssencePage = useCallback(
-        async (currentState: SaleSectionState): Promise<SaleSectionPage> => {
-            const pagination = {
-                ...initialBlueEssencePagination,
-                ...currentState.blueEssence,
-            };
-            const sales: CatalogSaleWithItemRecord[] = [];
-            let remainingSlots = PAGE_SIZE;
-            let { nonChromaLoaded, nonChromaTotal, chromaLoaded, chromaTotal } =
-                pagination;
-
-            if (
-                remainingSlots > 0 &&
-                (nonChromaTotal === null || nonChromaLoaded < nonChromaTotal)
-            ) {
-                const nonChromaResult = await fetchBlueEssenceItems(
-                    false,
-                    nonChromaLoaded,
-                    remainingSlots,
-                );
-
-                sales.push(...nonChromaResult.data);
-                nonChromaTotal = nonChromaResult.total;
-                nonChromaLoaded += nonChromaResult.data.length;
-                remainingSlots -= nonChromaResult.data.length;
-            }
-
-            if (chromaTotal === null && remainingSlots === 0) {
-                chromaTotal = await fetchBlueEssenceCount(true);
-            }
-
-            if (
-                remainingSlots > 0 &&
-                (chromaTotal === null || chromaLoaded < chromaTotal)
-            ) {
-                const chromaResult = await fetchBlueEssenceItems(
-                    true,
-                    chromaLoaded,
-                    remainingSlots,
-                );
-
-                sales.push(...chromaResult.data);
-                chromaTotal = chromaResult.total;
-                chromaLoaded += chromaResult.data.length;
-            }
-
-            return {
-                data: sales,
-                total: (nonChromaTotal || 0) + (chromaTotal || 0),
-                blueEssence: {
-                    nonChromaLoaded,
-                    nonChromaTotal,
-                    chromaLoaded,
-                    chromaTotal,
-                },
-            } satisfies SaleSectionPage;
-        },
-        [fetchBlueEssenceCount, fetchBlueEssenceItems],
-    );
-
     const loadSectionPage = useCallback(
         async (sectionId: SaleSectionId, currentState: SaleSectionState) => {
             const append = currentState.sales.length > 0;
@@ -362,13 +173,11 @@ export default function SkinSales() {
             }));
 
             try {
-                const result =
-                    sectionId === 'blueEssence'
-                        ? await fetchBlueEssencePage(currentState)
-                        : await fetchSalesPage(
-                              sectionId,
-                              currentState.sales.length,
-                          );
+                const nextPage =
+                    Math.floor(currentState.sales.length / PAGE_SIZE) + 1;
+                const result = await readSales(
+                    `/${sectionPaths[sectionId]}?page=${nextPage}&pageSize=${PAGE_SIZE}`,
+                );
 
                 setSections((previous) => ({
                     ...previous,
@@ -377,10 +186,6 @@ export default function SkinSales() {
                             ? [...previous[sectionId].sales, ...result.data]
                             : result.data,
                         total: result.total,
-                        blueEssence:
-                            sectionId === 'blueEssence'
-                                ? result.blueEssence
-                                : previous[sectionId].blueEssence,
                         loading: false,
                         loadingMore: false,
                         error: null,
@@ -398,7 +203,7 @@ export default function SkinSales() {
                 }));
             }
         },
-        [fetchBlueEssencePage, fetchSalesPage],
+        [],
     );
 
     useEffect(() => {
