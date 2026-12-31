@@ -6,7 +6,7 @@ import {
     MultiSelectTrigger,
     MultiSelectValue,
 } from '@/components/ui/multi-select';
-import supabase from '@/lib/supabase';
+import { loadFilters } from '@/lib/catalogApi';
 import type { ChampionRecord } from '@/lib/types';
 import { useEffect, useState } from 'react';
 
@@ -21,20 +21,15 @@ export default function ChampionFilter({
 }: ChampionFilterProps) {
     const [champs, setChamps] = useState<ChampionRecord[]>([]);
     useEffect(() => {
-        async function fetchChampions() {
-            const { data, error } = await supabase
-                .from('Champion')
-                .select('*')
-                .order('Name', { ascending: true });
-
-            if (error) {
-                console.error('Failed to fetch item types', error);
-                return;
-            }
-
-            setChamps(data ?? []);
-        }
-        fetchChampions();
+        let active = true;
+        loadFilters()
+            .then((data) => {
+                if (active) setChamps(data.Champion);
+            })
+            .catch(() => console.error('Could not load catalog filters.'));
+        return () => {
+            active = false;
+        };
     }, []);
 
     return (

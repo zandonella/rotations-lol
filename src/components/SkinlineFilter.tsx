@@ -6,7 +6,7 @@ import {
     MultiSelectTrigger,
     MultiSelectValue,
 } from '@/components/ui/multi-select';
-import supabase from '@/lib/supabase';
+import { loadFilters } from '@/lib/catalogApi';
 import type { SkinlineRecord } from '@/lib/types';
 import { useEffect, useState } from 'react';
 
@@ -21,19 +21,15 @@ export default function SkinlineFilter({
 }: SkinlineFilterProps) {
     const [skinlines, setSkinlines] = useState<SkinlineRecord[]>([]);
     useEffect(() => {
-        async function fetchSkinlines() {
-            const { data, error } = await supabase
-                .from('Skinline')
-                .select('*')
-                .order('Name', { ascending: true });
-
-            if (error) {
-                return;
-            }
-
-            setSkinlines(data ?? []);
-        }
-        fetchSkinlines();
+        let active = true;
+        loadFilters()
+            .then((data) => {
+                if (active) setSkinlines(data.Skinline);
+            })
+            .catch(() => console.error('Could not load catalog filters.'));
+        return () => {
+            active = false;
+        };
     }, []);
 
     return (

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 import { LuHeart } from 'react-icons/lu';
-import supabase from '@/lib/supabase';
+import { catalogRead } from '@/lib/catalogApi';
 import type { CatalogItemRecord } from '@/lib/types';
 import { calculateTimeUntilEnd, cn } from '@/lib/utils';
 import { prerenderedContent } from '@/lib/staticPage';
@@ -30,10 +30,6 @@ import { ErrorNotice, SectionHeader } from '@/components/Section';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import NotFound from '@/routes/NotFound';
-
-// Columns for the item cards in the related grids.
-const CARD_FIELDS =
-    'ItemID, ItemType, RiotItemID, Name, ImageURL, ChampionID, Skinline(Name)';
 
 // The history table starts collapsed after this many rows.
 const HISTORY_PREVIEW = 12;
@@ -92,100 +88,18 @@ async function loadItem(
     itemType: number,
     riotItemID: number,
 ): Promise<LoadResult> {
-    const { data, error } = await supabase
-        .from('CatalogItem')
-        .select(
-            'ItemID, ItemType, RiotItemID, Name, ImageURL, ChampionID, SkinlineID, ParentItemID, Champion(id, Name), Skinline(id, Name, Universe(Name))',
-        )
-        .eq('ItemType', itemType)
-        .eq('RiotItemID', riotItemID)
-        .maybeSingle();
-    if (error) return { status: 'error' };
-    if (!data) return { status: 'missing' };
-
-    const row = data as unknown as ItemRow;
-    // Every item that is not a chroma points at itself.
-    const parentID =
-        row.ParentItemID && row.ParentItemID !== row.ItemID
-            ? row.ParentItemID
-            : null;
-    const chromaOf = row.ItemType === 1 ? row.ItemID : parentID;
-    const none = Promise.resolve({ data: [], error: null });
-
-    const [
-        sales,
-        mythic,
-        sanctum,
-        parent,
-        chromas,
-        championSkins,
-        skinlineItems,
-    ] = await Promise.all([
-        supabase
-            .from('CatalogSale')
-            .select(
-                'SaleStartAt, SaleEndAt, SalePrice, NormalPrice, PercentOff, Currency, Limited',
-            )
-            .eq('ItemType', row.ItemType)
-            .eq('RiotItemID', row.RiotItemID)
-            .order('SaleStartAt', { ascending: false }),
-        supabase
-            .from('MythicSale')
-            .select('SaleStartAt, SaleEndAt, Price, Section, IsBundle')
-            .or(
-                `PrimaryItemID.eq.${row.ItemID},IncludedItems.cs.{${row.ItemID}}`,
-            )
-            .order('SaleStartAt', { ascending: false }),
-        supabase
-            .from('SanctumSale')
-            .select('SaleStartAt, SaleEndAt, Rarity')
-            .eq('ItemType', row.ItemType)
-            .eq('RiotItemID', row.RiotItemID)
-            .order('SaleStartAt', { ascending: false }),
-        parentID
-            ? supabase
-                  .from('CatalogItem')
-                  .select(CARD_FIELDS)
-                  .eq('ItemID', parentID)
-                  .maybeSingle()
-            : Promise.resolve({ data: null, error: null }),
-        chromaOf
-            ? supabase
-                  .from('CatalogItem')
-                  .select(CARD_FIELDS)
-                  .eq('ItemType', 2)
-                  .eq('ParentItemID', chromaOf)
-                  .neq('ItemID', row.ItemID)
-                  .order('Name')
-            : none,
-        row.ChampionID && row.ItemType <= 2
-            ? supabase
-                  .from('CatalogItem')
-                  .select(CARD_FIELDS)
-                  .eq('ItemType', 1)
-                  .eq('ChampionID', row.ChampionID)
-                  .neq('ItemID', row.ItemID)
-                  .order('RiotItemID', { ascending: false })
-                  .limit(80)
-            : none,
-        row.SkinlineID && row.ItemType !== 2
-            ? supabase
-                  .from('CatalogItem')
-                  .select(CARD_FIELDS)
-                  .eq('ItemType', 1)
-                  .eq('SkinlineID', row.SkinlineID)
-                  .neq('ItemID', row.ItemID)
-                  .order('RiotItemID', { ascending: false })
-                  .limit(40)
-            : none,
-    ]);
-
-    // Without the full history the page copy would claim the item was never
-    // on sale, so a failed history request fails the whole page.
-    if (sales.error || mythic.error || sanctum.error) return { status: 'error' };
-
-    const parentItem = (parent.data as RelatedItem | null) ?? null;
-    const chromaItems = (chromas.data as RelatedItem[] | null) ?? [];
+    type Detail = Pick<
+        LoadedItem,
+        'parent' | 'chromas' | 'championSkins' | 'skinlineItems'
+    > &
+        Pick<ItemFacts, 'sales' | 'mythic' | 'sanctum'> & { item: ItemRow };
+    const result = await catalogRead<Detail | null>('detail', {
+        type: String(itemType),
+        riot: String(riotItemID),
+    }).catch(() => undefined);
+    if (result === undefined) return { status: 'error' };
+    if (!result) return { status: 'missing' };
+    const { item: row, parent: parentItem, chromas: chromaItems } = result;
     const facts: ItemFacts = {
         item: {
             ItemID: row.ItemID,
@@ -202,9 +116,9 @@ async function loadItem(
         universe: row.Skinline?.Universe?.Name ?? null,
         parent: parentItem,
         chromaCount: row.ItemType === 1 ? chromaItems.length : 0,
-        sales: (sales.data as ItemFacts['sales'] | null) ?? [],
-        mythic: (mythic.data as ItemFacts['mythic'] | null) ?? [],
-        sanctum: (sanctum.data as ItemFacts['sanctum'] | null) ?? [],
+        sales: result.sales,
+        mythic: result.mythic,
+        sanctum: result.sanctum,
     };
 
     return {
@@ -220,14 +134,10 @@ async function loadItem(
             },
             parent: parentItem,
             chromas: chromaItems,
-            championSkins:
-                (championSkins.data as RelatedItem[] | null) ?? [],
+            championSkins: result.championSkins,
             // Skins for the same champion are already listed above.
-            skinlineItems: (
-                (skinlineItems.data as RelatedItem[] | null) ?? []
-            ).filter(
-                (item) =>
-                    !row.ChampionID || item.ChampionID !== row.ChampionID,
+            skinlineItems: result.skinlineItems.filter(
+                (item) => !row.ChampionID || item.ChampionID !== row.ChampionID,
             ),
         },
     };
@@ -352,11 +262,7 @@ function ItemDetails({ data }: { data: LoadedItem }) {
                 subtitle={item.ItemType === 1 ? item.Skinline?.Name : null}
                 wishlisted={isWishlisted(item.ItemID)}
                 onToggleWishlist={() =>
-                    toggleWishlist(
-                        item.ItemID,
-                        item.Name,
-                        item.ItemType <= 6,
-                    )
+                    toggleWishlist(item.ItemID, item.Name, item.ItemType <= 6)
                 }
                 sale={findSale(item)}
                 highlightSale
@@ -523,10 +429,7 @@ function ItemDetails({ data }: { data: LoadedItem }) {
                 )}
 
                 {page.faqs && page.faqs.length > 0 && (
-                    <FAQSection
-                        FAQs={page.faqs}
-                        title={`${record.Name} FAQ`}
-                    />
+                    <FAQSection FAQs={page.faqs} title={`${record.Name} FAQ`} />
                 )}
             </div>
         </div>
@@ -652,8 +555,8 @@ function WishlistAction({
     if (itemType > 6) {
         return (
             <p className="text-muted-foreground text-sm">
-                Titles never appear in the rotations we track, so they cannot
-                be added to a wishlist.
+                Titles never appear in the rotations we track, so they cannot be
+                added to a wishlist.
             </p>
         );
     }
@@ -697,10 +600,16 @@ function HistorySection({ rows, name }: { rows: HistoryRow[]; name: string }) {
                     <table className="w-full text-left text-sm">
                         <thead className="text-muted-foreground border-border border-b">
                             <tr>
-                                <th scope="col" className="px-4 py-3 font-medium">
+                                <th
+                                    scope="col"
+                                    className="px-4 py-3 font-medium"
+                                >
                                     Dates
                                 </th>
-                                <th scope="col" className="px-4 py-3 font-medium">
+                                <th
+                                    scope="col"
+                                    className="px-4 py-3 font-medium"
+                                >
                                     Where
                                 </th>
                                 <th
@@ -774,9 +683,7 @@ function HistoryTableRow({ row }: { row: HistoryRow }) {
                         )}
                     </span>
                 ) : (
-                    <span className="text-muted-foreground">
-                        Sanctum pulls
-                    </span>
+                    <span className="text-muted-foreground">Sanctum pulls</span>
                 )}
             </td>
         </tr>

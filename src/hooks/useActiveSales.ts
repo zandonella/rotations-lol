@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import supabase from '@/lib/supabase';
+import { catalogRead } from '@/lib/catalogApi';
 import type {
     CatalogItemRecord,
     CatalogSaleRecord,
@@ -30,47 +30,18 @@ type ActiveSales = {
 
 type SaleItem = Pick<CatalogItemRecord, 'ItemID' | 'ItemType' | 'RiotItemID'>;
 
-// Keep the two UUID filters in a Mythic query short enough for a GET URL.
+// Bound each cached badge request.
 const BATCH_SIZE = 50;
 
 async function fetchSaleMatches(
     items: SaleItem[],
     signal: AbortSignal,
 ): Promise<ActiveSales> {
-    const ids = items.map((item) => item.ItemID);
-    const riotIdsByType = new Map<number, Set<number>>();
-    for (const { ItemType, RiotItemID } of items) {
-        const riotIds = riotIdsByType.get(ItemType) ?? new Set<number>();
-        riotIds.add(RiotItemID);
-        riotIdsByType.set(ItemType, riotIds);
-    }
-    const catalogFilter = Array.from(
-        riotIdsByType,
-        ([type, riotIds]) =>
-            `and(ItemType.eq.${type},RiotItemID.in.(${[...riotIds].join(',')}))`,
-    ).join(',');
-    const endAfter = new Date().toISOString();
-    const [catalog, mythic] = await Promise.all([
-        supabase
-            .from('CatalogSale')
-            .select(
-                'ItemType,RiotItemID,SaleEndAt,SalePrice,NormalPrice,Currency,PercentOff',
-            )
-            .eq('IsActive', true)
-            .gt('SaleEndAt', endAfter)
-            .or(catalogFilter)
-            .abortSignal(signal),
-        supabase
-            .from('MythicSale')
-            .select('PrimaryItemID,IncludedItems,SaleEndAt,Price,Currency')
-            .eq('IsActive', true)
-            .gt('SaleEndAt', endAfter)
-            .or(
-                `PrimaryItemID.in.(${ids.join(',')}),IncludedItems.ov.{${ids.join(',')}}`,
-            )
-            .abortSignal(signal),
-    ]);
-    return { catalog: catalog.data ?? [], mythic: mythic.data ?? [] };
+    return catalogRead<ActiveSales>(
+        'badges',
+        { ids: items.map((i) => i.ItemID).join(',') },
+        signal,
+    ).catch(() => ({ catalog: [], mythic: [] }));
 }
 
 export function useActiveSales(items: readonly SaleItem[]) {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuHeart, LuTrophy } from 'react-icons/lu';
-import supabase from '@/lib/supabase';
+import { catalogRead, itemsById } from '@/lib/catalogApi';
 import type { CatalogItemRecord, TopWishlistedRecord } from '@/lib/types';
 import { absoluteUrl, cn } from '@/lib/utils';
 import { itemPath } from '@/content/items';
@@ -57,12 +57,10 @@ export default function Leaderboard() {
 
     useEffect(() => {
         async function fetchLeaderboard() {
-            const { data: topItems, error: rpcError } = await supabase.rpc(
-                'get_top_wishlisted_items',
-                { limit_count: LEADERBOARD_SIZE },
-            );
-
-            if (rpcError || !topItems) {
+            const topItems = await catalogRead<TopWishlistedRecord[]>(
+                'leaderboard',
+            ).catch(() => null);
+            if (!topItems) {
                 setErrorMsg(
                     'We could not load the leaderboard. Please try again.',
                 );
@@ -78,15 +76,10 @@ export default function Leaderboard() {
                 return;
             }
 
-            const { data: items, error: itemsError } = await supabase
-                .from('CatalogItem')
-                .select('*, Champion(Name), Skinline(Name)')
-                .in(
-                    'ItemID',
-                    top.map((entry) => entry.ItemID),
-                );
-
-            if (itemsError || !items) {
+            const items = await itemsById(top.map((e) => e.ItemID)).catch(
+                () => null,
+            );
+            if (!items) {
                 setErrorMsg(
                     'We could not load the leaderboard. Please try again.',
                 );

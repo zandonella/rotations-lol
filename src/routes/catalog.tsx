@@ -4,7 +4,7 @@ import { LuSearchX } from 'react-icons/lu';
 import ItemCard, { ItemGrid, ItemGridSkeleton } from '@/components/itemCard';
 import CatalogPagination from '@/components/CatalogPagination';
 import CatalogSearch from '@/components/CatalogSearch';
-import supabase from '@/lib/supabase';
+import { catalogRead } from '@/lib/catalogApi';
 import type { CatalogFilters, CatalogItemRecord } from '@/lib/types';
 import {
     filtersFromParams,
@@ -96,48 +96,21 @@ export default function Catalog() {
             setLoading(true);
             setError(null);
 
-            const from = (currentPage - 1) * PAGE_SIZE;
-            const to = from + PAGE_SIZE - 1;
-
-            let query = supabase
-                .from('CatalogItem')
-                .select('*, Champion(Name), Skinline(Name)', { count: 'exact' })
-                .order('SortSection', { ascending: true })
-                .order('Champion(Name)', { ascending: true })
-                .order('ParentItemID', { ascending: true })
-                .order('ItemType', { ascending: true })
-                .order('Name', { ascending: true })
-                .in('ItemType', filters.itemTypeIDs);
-
-            if (filters.championIDs.length > 0) {
-                query = query.in('ChampionID', filters.championIDs);
-            }
-            if (filters.skinlineIDs.length > 0) {
-                query = query.in('SkinlineID', filters.skinlineIDs);
-            }
-            if (filters.search) {
-                const safe = filters.search.replace(
-                    /[%_\\]/g,
-                    (char) => `\\${char}`,
-                );
-                query = query.ilike('Name', `%${safe}%`);
-            }
-
-            const {
-                data,
-                error: fetchError,
-                count,
-            } = await query.range(from, to);
+            const result = await catalogRead<{
+                items: CatalogItemRecord[];
+                total: number;
+            }>('search', {
+                types: filters.itemTypeIDs.join(','),
+                champions: filters.championIDs.join(','),
+                skinlines: filters.skinlineIDs.join(','),
+                q: filters.search,
+                page: String(currentPage),
+            }).catch(() => null);
             if (id !== requestId.current) return;
-
-            if (fetchError) {
+            if (!result)
                 setError('We could not load the catalog. Please try again.');
-                setItems([]);
-                setTotalItems(0);
-            } else {
-                setItems(data || []);
-                setTotalItems(count || 0);
-            }
+            setItems(result?.items ?? []);
+            setTotalItems(result?.total ?? 0);
             setLoading(false);
         }
         fetchPage();

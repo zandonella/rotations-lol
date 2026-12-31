@@ -7,7 +7,7 @@ import {
     MultiSelectValue,
 } from '@/components/ui/multi-select';
 import { useEffect, useState } from 'react';
-import supabase from '@/lib/supabase.ts';
+import { loadFilters } from '@/lib/catalogApi';
 import type { ItemTypeRecord } from '@/lib/types.ts';
 
 interface ItemTypeFilterProps {
@@ -22,20 +22,15 @@ export default function ItemTypeFilter({
     const [types, setTypes] = useState<ItemTypeRecord[]>([]);
 
     useEffect(() => {
-        async function fetchTypes() {
-            const { data, error } = await supabase
-                .from('ItemType')
-                .select('*')
-                .in('id', [1, 2, 3, 4, 5, 6]);
-
-            if (error) {
-                console.error('Failed to fetch item types', error);
-                return;
-            }
-
-            setTypes(data ?? []);
-        }
-        fetchTypes();
+        let active = true;
+        loadFilters()
+            .then((data) => {
+                if (active) setTypes(data.ItemType);
+            })
+            .catch(() => console.error('Could not load catalog filters.'));
+        return () => {
+            active = false;
+        };
     }, []);
 
     return (

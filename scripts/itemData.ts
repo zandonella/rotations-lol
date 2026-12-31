@@ -1,8 +1,4 @@
-// Loads the full catalog and sale history from Supabase for the item page
-// prerender in generateRouteHtml.ts. Uses the same public URL and
-// publishable key as the app, so it only reads data the site already shows.
-// Each table is fetched in pages because PostgREST caps responses at 1000
-// rows.
+// Render every page from one consistent cached API export.
 import type { ItemFacts, ItemKey } from '../src/content/items.ts';
 
 const PAGE_SIZE = 1000;
@@ -47,34 +43,25 @@ export type ItemEntry = {
     lastmod: string;
 };
 
-type Client = { url: string; key: string };
-
-async function fetchAll<T>(
-    client: Client,
-    table: string,
-    select: string,
-    order: string,
-): Promise<T[]> {
+type Client = { id?: string };
+async function fetchAll<T>(client: Client, table: string): Promise<T[]> {
     const rows: T[] = [];
-    for (let offset = 0; ; offset += PAGE_SIZE) {
-        const params = new URLSearchParams({
-            select,
-            order,
-            offset: String(offset),
-            limit: String(PAGE_SIZE),
-        });
+    for (let page = 1; ; page++) {
         const response = await fetch(
-            `${client.url}/rest/v1/${table}?${params}`,
-            { headers: { apikey: client.key } },
+            'https://api.rotations.lol/v1/catalog/export?' +
+                new URLSearchParams({ table, page: String(page) }),
+            { signal: AbortSignal.timeout(30000) },
         );
-        if (!response.ok) {
-            throw new Error(
-                `${table} request failed with HTTP ${response.status}: ${await response.text()}`,
-            );
-        }
-        const page = (await response.json()) as T[];
-        rows.push(...page);
-        if (page.length < PAGE_SIZE) return rows;
+        if (!response.ok)
+            throw Error(table + ' export failed with HTTP ' + response.status);
+        const result = (await response.json()) as { id: string; rows: T[] };
+        if (!result.id || !Array.isArray(result.rows))
+            throw Error('Invalid export');
+        client.id ??= result.id;
+        if (client.id !== result.id)
+            throw Error('Catalog changed during the build. Retry the release.');
+        rows.push(...result.rows);
+        if (result.rows.length < PAGE_SIZE) return rows;
     }
 }
 
@@ -102,57 +89,23 @@ function toKey(item: CatalogItemRow): ItemKey {
     };
 }
 
-export async function loadItemEntries(
-    url: string,
-    key: string,
-): Promise<ItemEntry[]> {
-    const client = { url: url.replace(/\/+$/, ''), key };
-
+export async function loadItemEntries(): Promise<ItemEntry[]> {
+    const client: Client = {};
     const [items, champions, skinlines, universes, sales, mythic, sanctum] =
         await Promise.all([
-            fetchAll<CatalogItemRow>(
-                client,
-                'CatalogItem',
-                'ItemID,ItemType,RiotItemID,Name,ImageURL,ChampionID,SkinlineID,ParentItemID,CreatedAt',
-                'ItemID',
-            ),
-            fetchAll<{ id: number; Name: string }>(
-                client,
-                'Champion',
-                'id,Name',
-                'id',
-            ),
+            fetchAll<CatalogItemRow>(client, 'CatalogItem'),
+            fetchAll<{ id: number; Name: string }>(client, 'Champion'),
             fetchAll<{
                 id: number;
                 Name: string | null;
                 UniverseID: number | null;
-            }>(client, 'Skinline', 'id,Name,UniverseID', 'id'),
-            fetchAll<{ id: number; Name: string }>(
-                client,
-                'Universe',
-                'id,Name',
-                'id',
-            ),
-            fetchAll<SaleRow>(
-                client,
-                'CatalogSale',
-                'ItemType,RiotItemID,SaleStartAt,SaleEndAt,SalePrice,NormalPrice,PercentOff,Currency,Limited',
-                'SaleID',
-            ),
-            fetchAll<MythicRow>(
-                client,
-                'MythicSale',
-                'PrimaryItemID,IncludedItems,SaleStartAt,SaleEndAt,Price,Section,IsBundle',
-                'SaleID',
-            ),
-            fetchAll<SanctumRow>(
-                client,
-                'SanctumSale',
-                'ItemType,RiotItemID,SaleStartAt,SaleEndAt,Rarity',
-                'SaleID',
-            ),
+            }>(client, 'Skinline'),
+            fetchAll<{ id: number; Name: string }>(client, 'Universe'),
+            fetchAll<SaleRow>(client, 'CatalogSale'),
+            fetchAll<MythicRow>(client, 'MythicSale'),
+            fetchAll<SanctumRow>(client, 'SanctumSale'),
         ]);
-
+    if (!items.length) throw Error('Empty catalog');
     const championByID = new Map(champions.map((row) => [row.id, row]));
     const skinlineByID = new Map(skinlines.map((row) => [row.id, row]));
     const universeByID = new Map(universes.map((row) => [row.id, row.Name]));
@@ -182,7 +135,10 @@ export async function loadItemEntries(
             Section: offer.Section,
             IsBundle: offer.IsBundle,
         };
-        const ids = new Set([offer.PrimaryItemID, ...(offer.IncludedItems ?? [])]);
+        const ids = new Set([
+            offer.PrimaryItemID,
+            ...(offer.IncludedItems ?? []),
+        ]);
         for (const id of ids) push(mythicByItem, id, offerFacts);
     }
 
@@ -228,8 +184,9 @@ export async function loadItemEntries(
                 ? (itemByID.get(item.ParentItemID) ?? null)
                 : null;
         const chromaOf = item.ItemType === 1 ? item.ItemID : parent?.ItemID;
-        const chromas = (chromaOf ? (chromasBySkin.get(chromaOf) ?? []) : [])
-            .filter((other) => other.ItemID !== item.ItemID);
+        const chromas = (
+            chromaOf ? (chromasBySkin.get(chromaOf) ?? []) : []
+        ).filter((other) => other.ItemID !== item.ItemID);
         const championSkins =
             item.ChampionID !== null && item.ItemType <= 2
                 ? (skinsByChampion.get(item.ChampionID) ?? [])
@@ -264,7 +221,9 @@ export async function loadItemEntries(
                 Name: item.Name,
                 ImageURL: item.ImageURL,
             },
-            champion: champion ? { id: champion.id, Name: champion.Name } : null,
+            champion: champion
+                ? { id: champion.id, Name: champion.Name }
+                : null,
             skinline:
                 skinline && skinline.Name != null
                     ? { id: skinline.id, Name: skinline.Name }

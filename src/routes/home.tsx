@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/providers/AuthContext';
 import { useAuthModal } from '@/providers/AuthModalContext';
-import supabase from '@/lib/supabase';
+import { catalogRead } from '@/lib/catalogApi';
 import {
     readSales,
     readFeatured,
@@ -90,12 +90,14 @@ export default function Home() {
         }
 
         fetchHomeSnapshot();
-        supabase
-            .from('CatalogItem')
-            .select('ItemID', { count: 'exact', head: true })
-            .in('ItemType', ALL_ITEM_TYPES)
-            .then(({ count }) => {
-                if (active) setCatalogCount(count);
+        catalogRead<{ total: number }>('search', {
+            types: ALL_ITEM_TYPES.join(','),
+        })
+            .then(({ total }) => {
+                if (active) setCatalogCount(total);
+            })
+            .catch(() => {
+                if (active) setCatalogCount(null);
             });
         return () => {
             active = false;

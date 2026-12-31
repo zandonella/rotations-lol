@@ -12,8 +12,7 @@
 //
 // It also prerenders one page per catalog item (dist/skins/<slug>-<id>/ and
 // so on) from a full export of the catalog and sale history, then writes
-// the sitemaps (see scripts/sitemaps.ts). That needs VITE_SUPABASE_URL and
-// VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY, and the build fails when the data
+// the sitemaps (see scripts/sitemaps.ts). The cached API supplies the data and the build fails when the data
 // cannot be loaded so a deploy never ships without item pages. Set
 // SKIP_ITEM_PAGES=1 to build without them, for example offline.
 //
@@ -199,7 +198,11 @@ function renderHtml(
         ['property', 'og:url', url],
         ['property', 'og:image', esc(image)],
         ['property', 'og:image:alt', esc(imageAlt)],
-        ['name', 'twitter:card', smallImage ? 'summary' : 'summary_large_image'],
+        [
+            'name',
+            'twitter:card',
+            smallImage ? 'summary' : 'summary_large_image',
+        ],
         ['name', 'twitter:title', title],
         ['name', 'twitter:description', description],
         ['name', 'twitter:image', esc(image)],
@@ -214,11 +217,7 @@ function renderHtml(
         /<\/head>/,
         `    ${PRERENDER_STYLE}\n    ${jsonLd}\n    </head>`,
     );
-    html = sub(
-        html,
-        /<div id="root"><\/div>/,
-        `<div id="root">${body}</div>`,
-    );
+    html = sub(html, /<div id="root"><\/div>/, `<div id="root">${body}</div>`);
     return withAdsenseMeta(html);
 }
 
@@ -258,7 +257,10 @@ const itemTemplate = sub(
 
 function itemLinks(items: ItemKey[]): string {
     return `<ul class="links">${items
-        .map((item) => `<li><a href="${itemPath(item)}">${esc(item.Name)}</a></li>`)
+        .map(
+            (item) =>
+                `<li><a href="${itemPath(item)}">${esc(item.Name)}</a></li>`,
+        )
         .join('')}</ul>`;
 }
 
@@ -388,15 +390,7 @@ async function writeItemPages(): Promise<SitemapEntry[]> {
         console.log('item pages skipped because SKIP_ITEM_PAGES=1');
         return [];
     }
-    const url = env.VITE_SUPABASE_URL;
-    const key = env.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY;
-    if (!url || !key) {
-        throw new Error(
-            'Item pages need VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY. Set SKIP_ITEM_PAGES=1 to build without them.',
-        );
-    }
-
-    const entries = await loadItemEntries(url, key);
+    const entries = await loadItemEntries();
     const sitemap: SitemapEntry[] = [];
     let bytes = 0;
     for (const entry of entries) {

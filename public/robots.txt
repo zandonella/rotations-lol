@@ -1,3 +1,10 @@
+# Please use our free API for automated data collection.
+# Documentation is available at https://api.rotations.lol/docs/
+
+User-agent: kdx-lol-rotations-scraper
+User-agent: lol-sale-watch
+Disallow: /
+
 User-agent: *
 Allow: /
 

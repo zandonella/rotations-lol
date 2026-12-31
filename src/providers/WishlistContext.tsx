@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useMemo, useEffect } from 'react';
+import { itemsById } from '@/lib/catalogApi';
+import { createContext, useContext, useState, useRef, useEffect } from 'react';
 import supabase from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthContext';
 import { useAuthModal } from '@/providers/AuthModalContext';
@@ -38,6 +39,7 @@ export function WishlistProvider({ children }: WishlistProviderProps) {
     >([]);
     const [loading, setLoading] = useState(false);
 
+    const request = useRef(0);
     const userID = session?.user.id || null;
     const authed = !!session;
 
@@ -49,13 +51,15 @@ export function WishlistProvider({ children }: WishlistProviderProps) {
 
     async function refreshWishlist() {
         if (!authed) return;
+        const current = ++request.current;
         setLoading(true);
 
         const { data, error: fetchError } = await supabase
             .from('WishlistItem')
-            .select('*, CatalogItem(*, Skinline(Name))')
+            .select('UserID, ItemID')
             .eq('UserID', userID);
 
+        if (current !== request.current) return;
         if (fetchError) {
             toast.error('Failed to load wishlist.');
             setLoading(false);
@@ -63,7 +67,21 @@ export function WishlistProvider({ children }: WishlistProviderProps) {
         }
 
         setWishlistIDs(new Set(data.map((item) => item.ItemID)));
-        setWishlistItems(data);
+        try {
+            const records = await itemsById(data.map((row) => row.ItemID));
+            if (current !== request.current) return;
+            const byId = new Map(records.map((i) => [i.ItemID, i]));
+            setWishlistItems(
+                data.flatMap((row) => {
+                    const CatalogItem = byId.get(row.ItemID);
+                    return CatalogItem ? [{ ...row, CatalogItem }] : [];
+                }),
+            );
+        } catch {
+            if (current !== request.current) return;
+            setWishlistItems([]);
+            toast.error('Could not load wishlist item details.');
+        }
         setLoading(false);
     }
 
@@ -73,6 +91,9 @@ export function WishlistProvider({ children }: WishlistProviderProps) {
             return;
         }
         refreshWishlist();
+        return () => {
+            request.current++;
+        };
     }, [userID]);
 
     function isWishlisted(itemId: string) {
@@ -97,6 +118,8 @@ export function WishlistProvider({ children }: WishlistProviderProps) {
             return;
         }
 
+        request.current++;
+        setLoading(false);
         const currentlyWishlisted = wishlistIDs.has(itemId);
 
         setWishlistIDs((prev) => {
@@ -168,17 +191,14 @@ export function WishlistProvider({ children }: WishlistProviderProps) {
         }
     }
 
-    const value = useMemo(
-        () => ({
-            wishlistIDs,
-            wishlistItems,
-            isWishlisted,
-            toggleWishlist,
-            refreshWishlist,
-            loading,
-        }),
-        [wishlistIDs, wishlistItems, loading],
-    );
+    const value = {
+        wishlistIDs,
+        wishlistItems,
+        isWishlisted,
+        toggleWishlist,
+        refreshWishlist,
+        loading,
+    };
 
     return (
         <WishlistContext.Provider value={value}>
