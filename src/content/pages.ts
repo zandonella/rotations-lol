@@ -415,6 +415,19 @@ export const PAGES = {
         priority: '0.50',
         changefreq: 'monthly',
     },
+    developers: {
+        path: '/developers',
+        slug: 'developers',
+        name: 'Free LoL Shop API',
+        title: 'Free LoL Shop API for Skin Sales | Rotations.lol',
+        description:
+            'Use the free League of Legends shop API to get current skin sales, featured Mythic Shop offers, Sanctum banners, and catalog data with no API key.',
+        h1: 'Free League of Legends shop API',
+        intro: 'Build bots, websites, and tools with current League of Legends skin sales and catalog data. The Rotations.lol API is free, public, and needs no key.',
+        indexable: true,
+        priority: '0.50',
+        changefreq: 'monthly',
+    },
     privacy: {
         path: '/privacy',
         slug: 'privacy',

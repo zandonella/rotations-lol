@@ -138,7 +138,12 @@ function staticShell(main: string): string {
     const navPages = ROUTES.filter(
         (route) => route.path !== '/' && Number(route.priority) >= 0.7,
     );
-    const footerPages = [PAGES.about, PAGES.privacy, PAGES.terms];
+    const footerPages = [
+        PAGES.about,
+        PAGES.developers,
+        PAGES.privacy,
+        PAGES.terms,
+    ];
     return [
         '<div class="prerender">',
         `<header><nav aria-label="Main"><a href="/"><strong>${SITE_NAME}</strong></a>${linkList(navPages)}</nav></header>`,

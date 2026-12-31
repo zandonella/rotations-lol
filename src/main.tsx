@@ -23,6 +23,7 @@ const Leaderboard = lazy(() => import('./routes/Leaderboard.tsx'));
 const YourShop = lazy(() => import('./routes/YourShop.tsx'));
 const SanctumCalculator = lazy(() => import('./routes/SanctumCalculator.tsx'));
 const About = lazy(() => import('./routes/about.tsx'));
+const Developers = lazy(() => import('./routes/developers.tsx'));
 const Privacy = lazy(() => import('./routes/privacy.tsx'));
 const Terms = lazy(() => import('./routes/terms.tsx'));
 const Settings = lazy(() => import('./routes/settings.tsx'));
@@ -83,6 +84,10 @@ createRoot(document.getElementById('root')!).render(
                                         element={<SanctumCalculator />}
                                     />
                                     <Route path="/about" element={<About />} />
+                                    <Route
+                                        path="/developers"
+                                        element={<Developers />}
+                                    />
                                     <Route
                                         path="/privacy"
                                         element={<Privacy />}

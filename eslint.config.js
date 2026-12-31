@@ -20,4 +20,10 @@ export default defineConfig([
             globals: globals.browser,
         },
     },
+    {
+        // Context providers export their hook, and shadcn primitives export
+        // their variants. Splitting them only helps hot reload in development.
+        files: ['src/providers/**/*.tsx', 'src/components/ui/**/*.tsx'],
+        rules: { 'react-refresh/only-export-components': 'off' },
+    },
 ]);

@@ -3,28 +3,34 @@ import supabase from '@/lib/supabase';
 import type { Session } from '@supabase/supabase-js';
 import { track } from '@/lib/umami.ts';
 
+type AuthResult = {
+    success: boolean;
+    error?: { message: string } | null;
+    data?: unknown;
+};
+
 interface AuthContextType {
     session: Session | undefined;
     loading: boolean;
     signUp: (
         email: string,
         password: string,
-    ) => Promise<{ success: boolean; error?: any; data?: any }>;
+    ) => Promise<AuthResult>;
     signOut: () => Promise<void>;
     signIn: (
         email: string,
         password: string,
-    ) => Promise<{ success: boolean; error?: any; data?: any }>;
+    ) => Promise<AuthResult>;
     updatePassword: (
         password: string,
-    ) => Promise<{ success: boolean; error?: any }>;
+    ) => Promise<AuthResult>;
     sendPasswordResetEmail: (
         email: string,
-    ) => Promise<{ success: boolean; error?: any }>;
-    deleteAccount: () => Promise<{ success: boolean; error?: any; data?: any }>;
+    ) => Promise<AuthResult>;
+    deleteAccount: () => Promise<AuthResult>;
     resendConfirmation: (
         email: string,
-    ) => Promise<{ success: boolean; error?: any }>;
+    ) => Promise<AuthResult>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);

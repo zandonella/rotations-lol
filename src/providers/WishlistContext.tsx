@@ -87,13 +87,18 @@ export function WishlistProvider({ children }: WishlistProviderProps) {
 
     useEffect(() => {
         if (!authed) {
+            // Signing out must clear the previous user's items at once.
             reset();
             return;
         }
         refreshWishlist();
         return () => {
+            // Bump the latest value so any request still running is ignored.
+            // eslint-disable-next-line react-hooks/exhaustive-deps
             request.current++;
         };
+        // Token refreshes replace the session, so reload only for a new user.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [userID]);
 
     function isWishlisted(itemId: string) {

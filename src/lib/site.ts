@@ -3,6 +3,7 @@
 
 export const KOFI_URL = 'https://ko-fi.com/zandonella';
 export const DISCORD_URL = 'https://discord.gg/Fpzg57GMDR';
+export const API_DOCS_URL = 'https://api.rotations.lol/docs/';
 export const CONTACT_EMAIL = 'contact@rotations.lol';
 
 export type NavItem = {
