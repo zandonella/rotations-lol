@@ -505,7 +505,7 @@ function ShopPanel({
                           />
                       ))
                     : items.map((item) => (
-                          <div key={item.id} className="min-w-0">
+                          <div key={item.id} className="@container min-w-0">
                               <div className="border-border/60 aspect-square overflow-hidden rounded-lg border">
                                   <img
                                       src={item.image}
@@ -517,13 +517,17 @@ function ShopPanel({
                                       className="size-full object-cover transition duration-500 group-hover:scale-[1.03]"
                                   />
                               </div>
-                              <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold tabular-nums">
-                                  <img
-                                      src={item.icon}
-                                      alt=""
-                                      className="size-3.5"
-                                  />
-                                  {item.price.toLocaleString('en-US')}
+                              {/* Stack the discount when the thumbnail is too
+                                  narrow to fit both on one line. */}
+                              <p className="mt-1.5 flex flex-col gap-x-1 text-xs font-semibold tabular-nums @min-[5.5rem]:flex-row @min-[5.5rem]:items-center">
+                                  <span className="flex items-center gap-1">
+                                      <img
+                                          src={item.icon}
+                                          alt=""
+                                          className="size-3.5"
+                                      />
+                                      {item.price.toLocaleString('en-US')}
+                                  </span>
                                   {!!item.discount && (
                                       <span className="text-muted-foreground font-medium">
                                           -{item.discount}%
