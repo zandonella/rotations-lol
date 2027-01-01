@@ -28,7 +28,7 @@ const COLUMNS = [
         title: 'Rotations.lol',
         links: [
             { to: '/about', label: 'About' },
-            { to: '/developers', label: 'Free LoL Shop API' },
+            { to: '/developers', label: 'Rotations API' },
             { to: '/privacy', label: 'Privacy Policy' },
             { to: '/terms', label: 'Terms of Use' },
         ],
